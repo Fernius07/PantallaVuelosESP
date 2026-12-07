@@ -269,6 +269,25 @@ body.mode-board.cursor-hidden * {
   color: var(--gold);
 }
 
+.lang-grid .chip-toggle span {
+  gap: 7px;
+}
+
+.lang-grid .chip-toggle span[data-order]::before {
+  content: attr(data-order);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 19px;
+  height: 19px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: #08090c;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
 .lang-hint {
   font-size: 13px;
   color: #9ca4b2;

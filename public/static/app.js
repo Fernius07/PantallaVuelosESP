@@ -432,8 +432,19 @@
   }
 
   function updateLangHint() {
-    const selected = dom.langCheckboxes.filter((cb) => cb.checked).map((cb) => I18N[cb.value].code);
-    dom.langHint.textContent = `Orden de rotación por pantalla: ${selected.join(" → ")} (${LANG_ROTATE_SECONDS}s por idioma)`;
+    for (const cb of dom.langCheckboxes) {
+      const span = cb.nextElementSibling;
+      const orderIdx = state.languages.indexOf(cb.value);
+      if (span) {
+        if (orderIdx >= 0) {
+          span.setAttribute("data-order", String(orderIdx + 1));
+        } else {
+          span.removeAttribute("data-order");
+        }
+      }
+    }
+    const orderedCodes = state.languages.map((code) => I18N[code].code);
+    dom.langHint.textContent = `Orden de rotación por pantalla: ${orderedCodes.join(" → ")} (${LANG_ROTATE_SECONDS}s por idioma)`;
   }
 
   function readFormIntoState() {
@@ -443,14 +454,15 @@
     const dirs = dom.dirCheckboxes.filter((cb) => cb.checked).map((cb) => cb.value);
     const dayEl = document.querySelector('input[name="days"]:checked');
     const refEl = document.querySelector('input[name="refresh"]:checked');
-    const langs = dom.langCheckboxes.filter((cb) => cb.checked).map((cb) => cb.value);
     const colsS = dom.colsSCheckboxes.filter((cb) => cb.checked).map((cb) => cb.value);
     const colsL = dom.colsLCheckboxes.filter((cb) => cb.checked).map((cb) => cb.value);
 
     state.directions = dirs.length > 0 ? dirs : ["S"];
     state.days = dayEl ? dayEl.value : "today_tomorrow";
     state.refreshSeconds = refEl ? Number(refEl.value) : 20;
-    state.languages = langs.length > 0 ? langs : ["es"];
+    if (state.languages.length === 0) {
+      state.languages = ["es"];
+    }
     state.columnsS = colsS.length > 0 ? colsS : [...DEFAULT_COLS_S];
     state.columnsL = colsL.length > 0 ? colsL : [...DEFAULT_COLS_L];
     saveSettings();
@@ -866,9 +878,26 @@
   }
 
   enforceAtLeastOneChecked(dom.dirCheckboxes, updateColumnPanelsVisibility);
-  enforceAtLeastOneChecked(dom.langCheckboxes, updateLangHint);
   enforceAtLeastOneChecked(dom.colsSCheckboxes);
   enforceAtLeastOneChecked(dom.colsLCheckboxes);
+
+  for (const cb of dom.langCheckboxes) {
+    cb.addEventListener("change", () => {
+      if (cb.checked) {
+        if (!state.languages.includes(cb.value)) {
+          state.languages = [...state.languages, cb.value];
+        }
+      } else {
+        const remaining = state.languages.filter((lang) => lang !== cb.value);
+        if (remaining.length === 0) {
+          cb.checked = true;
+        } else {
+          state.languages = remaining;
+        }
+      }
+      updateLangHint();
+    });
+  }
 
   dom.airportSearch.addEventListener("input", () => {
     renderAirportOptions(dom.airportSearch.value);
