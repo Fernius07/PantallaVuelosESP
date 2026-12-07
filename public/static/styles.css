@@ -307,12 +307,43 @@ body.mode-board.cursor-hidden * {
   padding: 10px 12px;
 }
 
+.cols-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 9px;
+}
+
 .cols-panel-title {
   font-size: 13px;
   font-weight: 700;
   color: var(--gold);
   text-transform: uppercase;
-  margin-bottom: 8px;
+}
+
+.pages-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pages-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #a6aebc;
+  text-transform: uppercase;
+}
+
+.segmented-compact {
+  padding: 2px;
+  gap: 3px;
+}
+
+.segmented-compact .seg-option span {
+  padding: 4px 9px;
+  font-size: 13px;
 }
 
 .cols-chips {

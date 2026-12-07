@@ -4,7 +4,7 @@
   const STORAGE_KEY = "aena_fids_settings_v3";
   const LANG_ROTATE_SECONDS = 10;
   const CODESHARE_ROTATE_MS = 3500;
-  const MAX_PAGES = 2;
+  const DEFAULT_MAX_PAGES = 2;
 
   const DEFAULT_COLS_S = ["time", "city", "flight", "codeshare", "est", "gate", "obs"];
   const DEFAULT_COLS_L = ["time", "city", "flight", "codeshare", "est", "belt", "obs"];
@@ -301,6 +301,8 @@
     languages: ["es", "en"],
     columnsS: [...DEFAULT_COLS_S],
     columnsL: [...DEFAULT_COLS_L],
+    maxPagesS: DEFAULT_MAX_PAGES,
+    maxPagesL: DEFAULT_MAX_PAGES,
     refreshSeconds: 20,
     flightsByDir: { S: [], L: [] },
     slides: [{ dir: "S", page: 0, totalDirPages: 1 }],
@@ -377,6 +379,12 @@
       if (Array.isArray(saved.columnsL) && saved.columnsL.length > 0) {
         state.columnsL = saved.columnsL.filter((c) => Boolean(I18N.es.colsL[c]));
       }
+      if ([1, 2, 3, 4, 5].includes(Number(saved.maxPagesS))) {
+        state.maxPagesS = Number(saved.maxPagesS);
+      }
+      if ([1, 2, 3, 4, 5].includes(Number(saved.maxPagesL))) {
+        state.maxPagesL = Number(saved.maxPagesL);
+      }
       if ([15, 20, 30].includes(Number(saved.refreshSeconds))) {
         state.refreshSeconds = Number(saved.refreshSeconds);
       }
@@ -396,6 +404,8 @@
         languages: state.languages,
         columnsS: state.columnsS,
         columnsL: state.columnsL,
+        maxPagesS: state.maxPagesS,
+        maxPagesL: state.maxPagesL,
         refreshSeconds: state.refreshSeconds,
       })
     );
@@ -420,6 +430,11 @@
     for (const cb of dom.colsLCheckboxes) {
       cb.checked = state.columnsL.includes(cb.value);
     }
+    const maxSRadio = document.querySelector(`input[name="max-pages-S"][value="${state.maxPagesS}"]`);
+    if (maxSRadio) maxSRadio.checked = true;
+    const maxLRadio = document.querySelector(`input[name="max-pages-L"][value="${state.maxPagesL}"]`);
+    if (maxLRadio) maxLRadio.checked = true;
+
     updateColumnPanelsVisibility();
     updateLangHint();
   }
@@ -456,6 +471,8 @@
     const refEl = document.querySelector('input[name="refresh"]:checked');
     const colsS = dom.colsSCheckboxes.filter((cb) => cb.checked).map((cb) => cb.value);
     const colsL = dom.colsLCheckboxes.filter((cb) => cb.checked).map((cb) => cb.value);
+    const maxSEl = document.querySelector('input[name="max-pages-S"]:checked');
+    const maxLEl = document.querySelector('input[name="max-pages-L"]:checked');
 
     state.directions = dirs.length > 0 ? dirs : ["S"];
     state.days = dayEl ? dayEl.value : "today_tomorrow";
@@ -465,6 +482,8 @@
     }
     state.columnsS = colsS.length > 0 ? colsS : [...DEFAULT_COLS_S];
     state.columnsL = colsL.length > 0 ? colsL : [...DEFAULT_COLS_L];
+    state.maxPagesS = maxSEl ? Number(maxSEl.value) : DEFAULT_MAX_PAGES;
+    state.maxPagesL = maxLEl ? Number(maxLEl.value) : DEFAULT_MAX_PAGES;
     saveSettings();
   }
 
@@ -532,14 +551,18 @@
     return Math.max(8, Math.min(13, Math.floor(available / 54)));
   }
 
+  function maxPagesForDir(dir) {
+    return dir === "L" ? state.maxPagesL : state.maxPagesS;
+  }
+
   function rebuildSlides() {
     state.pageSize = computePageSize();
-    const maxVisible = state.pageSize * MAX_PAGES;
     const built = [];
 
     for (const dir of state.directions) {
-      const pool = (state.flightsByDir[dir] || []).slice(0, maxVisible);
-      const totalDirPages = Math.min(MAX_PAGES, Math.max(1, Math.ceil(pool.length / state.pageSize)));
+      const limitPages = maxPagesForDir(dir);
+      const pool = (state.flightsByDir[dir] || []).slice(0, state.pageSize * limitPages);
+      const totalDirPages = Math.min(limitPages, Math.max(1, Math.ceil(pool.length / state.pageSize)));
       for (let page = 0; page < totalDirPages; page += 1) {
         built.push({ dir, page, totalDirPages });
       }
@@ -691,7 +714,7 @@
     dom.ctrlPageInfo.textContent = `${slide.dir} ${slide.page + 1}/${slide.totalDirPages}`;
     dom.ctrlLangInfo.textContent = dict.code;
 
-    const pool = (state.flightsByDir[slide.dir] || []).slice(0, state.pageSize * MAX_PAGES);
+    const pool = (state.flightsByDir[slide.dir] || []).slice(0, state.pageSize * maxPagesForDir(slide.dir));
     if (pool.length === 0) {
       dom.boardRows.innerHTML = `<div class="empty-board-msg">${escapeHtml(dict.empty)} ${escapeHtml(state.selectedAirport)}</div>`;
       return;
@@ -706,7 +729,7 @@
 
   function updateVisibleCodesharesOnly() {
     const slide = activeSlide();
-    const pool = (state.flightsByDir[slide.dir] || []).slice(0, state.pageSize * MAX_PAGES);
+    const pool = (state.flightsByDir[slide.dir] || []).slice(0, state.pageSize * maxPagesForDir(slide.dir));
     const start = slide.page * state.pageSize;
     const slice = pool.slice(start, start + state.pageSize);
     const cells = dom.boardRows.querySelectorAll(".col-codeshare");

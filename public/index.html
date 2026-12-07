@@ -91,7 +91,7 @@
 
         <!-- 5. Idiomas -->
         <section class="form-group">
-          <span class="group-label">5. Idiomas de la pantalla (alternan cada 10s en cada pantalla; máx. 2 pantallas por tipo)</span>
+          <span class="group-label">5. Idiomas de la pantalla (alternan cada 10s en cada pantalla)</span>
           <div class="lang-grid" role="group" aria-label="Idiomas de la pantalla">
             <label class="chip-toggle">
               <input type="checkbox" name="languages" value="es" checked>
@@ -117,12 +117,24 @@
           <p id="lang-hint" class="lang-hint"></p>
         </section>
 
-        <!-- 6. Columnas por pantalla -->
+        <!-- 6. Columnas y número de pantallas por tipo -->
         <section class="form-group">
-          <span class="group-label">6. Columnas visibles por pantalla</span>
+          <span class="group-label">6. Número de pantallas y columnas por tipo</span>
           <div class="cols-config-wrap">
             <div id="cols-salidas-group" class="cols-panel">
-              <div class="cols-panel-title">Columnas de Salidas</div>
+              <div class="cols-panel-header">
+                <div class="cols-panel-title">Salidas</div>
+                <div class="pages-picker">
+                  <span class="pages-label">Pantallas:</span>
+                  <div class="segmented segmented-compact" role="radiogroup" aria-label="Pantallas de Salidas">
+                    <label class="seg-option"><input type="radio" name="max-pages-S" value="1"><span>1</span></label>
+                    <label class="seg-option"><input type="radio" name="max-pages-S" value="2" checked><span>2</span></label>
+                    <label class="seg-option"><input type="radio" name="max-pages-S" value="3"><span>3</span></label>
+                    <label class="seg-option"><input type="radio" name="max-pages-S" value="4"><span>4</span></label>
+                    <label class="seg-option"><input type="radio" name="max-pages-S" value="5"><span>5</span></label>
+                  </div>
+                </div>
+              </div>
               <div class="cols-chips" role="group" aria-label="Columnas de Salidas">
                 <label class="col-chip"><input type="checkbox" name="cols-S" value="time" checked><span>Hora</span></label>
                 <label class="col-chip"><input type="checkbox" name="cols-S" value="city" checked><span>Destino</span></label>
@@ -137,7 +149,19 @@
             </div>
 
             <div id="cols-llegadas-group" class="cols-panel hidden">
-              <div class="cols-panel-title">Columnas de Llegadas</div>
+              <div class="cols-panel-header">
+                <div class="cols-panel-title">Llegadas</div>
+                <div class="pages-picker">
+                  <span class="pages-label">Pantallas:</span>
+                  <div class="segmented segmented-compact" role="radiogroup" aria-label="Pantallas de Llegadas">
+                    <label class="seg-option"><input type="radio" name="max-pages-L" value="1"><span>1</span></label>
+                    <label class="seg-option"><input type="radio" name="max-pages-L" value="2" checked><span>2</span></label>
+                    <label class="seg-option"><input type="radio" name="max-pages-L" value="3"><span>3</span></label>
+                    <label class="seg-option"><input type="radio" name="max-pages-L" value="4"><span>4</span></label>
+                    <label class="seg-option"><input type="radio" name="max-pages-L" value="5"><span>5</span></label>
+                  </div>
+                </div>
+              </div>
               <div class="cols-chips" role="group" aria-label="Columnas de Llegadas">
                 <label class="col-chip"><input type="checkbox" name="cols-L" value="time" checked><span>Hora</span></label>
                 <label class="col-chip"><input type="checkbox" name="cols-L" value="city" checked><span>Origen</span></label>
