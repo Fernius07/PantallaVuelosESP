@@ -35,7 +35,7 @@
               placeholder="Buscar por código IATA, ciudad o nombre (ej. BIO, MAD, BCN, Bilbao...)"
               autocomplete="off"
             >
-            <select id="airport-select" size="5" aria-label="Lista de aeropuertos Aena"></select>
+            <select id="airport-select" size="4" aria-label="Lista de aeropuertos Aena"></select>
           </div>
           <p id="selected-airport-badge" class="selected-badge"></p>
         </section>
@@ -179,6 +179,44 @@
                 <label class="col-chip"><input type="checkbox" name="cols-L" value="hall"><span>Sala</span></label>
                 <label class="col-chip"><input type="checkbox" name="cols-L" value="belt" checked><span>Cinta</span></label>
                 <label class="col-chip"><input type="checkbox" name="cols-L" value="obs" checked><span>Observaciones</span></label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. Filtros opcionales -->
+        <section class="form-group">
+          <div class="group-header-row">
+            <span class="group-label">7. Filtros opcionales (dejar vacío para mostrar todos)</span>
+            <button type="button" id="btn-clear-filters" class="btn-link-clear">Limpiar filtros</button>
+          </div>
+          <div class="filters-grid">
+            <label class="filter-field">
+              <span>Puerta</span>
+              <input id="filter-gate" type="text" placeholder="Ej. B14 o B14, B15" autocomplete="off">
+            </label>
+            <label class="filter-field">
+              <span>Mostradores</span>
+              <input id="filter-checkin" type="text" placeholder="Ej. 01 o 815" autocomplete="off">
+            </label>
+            <label class="filter-field">
+              <span>Terminal</span>
+              <input id="filter-terminal" type="text" placeholder="Ej. T4, T4S, 1" autocomplete="off">
+            </label>
+            <label class="filter-field">
+              <span>Aerolínea</span>
+              <input id="filter-airline" type="text" placeholder="Ej. Iberia, VLG, IBE" autocomplete="off">
+            </label>
+            <label class="filter-field">
+              <span>Destino / Origen</span>
+              <input id="filter-destination" type="text" placeholder="Ej. Madrid, LHR, Londres" autocomplete="off">
+            </label>
+            <div class="filter-field">
+              <span>Horario (desde - hasta)</span>
+              <div class="time-range-inputs">
+                <input id="filter-time-from" type="time" aria-label="Hora desde">
+                <span class="time-sep">—</span>
+                <input id="filter-time-to" type="time" aria-label="Hora hasta">
               </div>
             </div>
           </div>

@@ -307,6 +307,15 @@
     maxPagesL: DEFAULT_MAX_PAGES,
     langRotateSeconds: DEFAULT_LANG_ROTATE_SECONDS,
     refreshSeconds: 20,
+    filters: {
+      gate: "",
+      checkin: "",
+      terminal: "",
+      timeFrom: "",
+      timeTo: "",
+      airline: "",
+      destination: "",
+    },
     flightsByDir: { S: [], L: [] },
     slides: [{ dir: "S", page: 0, totalDirPages: 1 }],
     slideIndex: 0,
@@ -338,6 +347,14 @@
     colsLGroup: document.getElementById("cols-llegadas-group"),
     langRotateInput: document.getElementById("lang-rotate-seconds"),
     langHint: document.getElementById("lang-hint"),
+    filterGate: document.getElementById("filter-gate"),
+    filterCheckin: document.getElementById("filter-checkin"),
+    filterTerminal: document.getElementById("filter-terminal"),
+    filterAirline: document.getElementById("filter-airline"),
+    filterDestination: document.getElementById("filter-destination"),
+    filterTimeFrom: document.getElementById("filter-time-from"),
+    filterTimeTo: document.getElementById("filter-time-to"),
+    btnClearFilters: document.getElementById("btn-clear-filters"),
     btnLaunch: document.getElementById("btn-launch"),
     btnLaunchFs: document.getElementById("btn-launch-fullscreen"),
     btnBackMenu: document.getElementById("btn-back-menu"),
@@ -403,6 +420,17 @@
       if ([15, 20, 30].includes(Number(saved.refreshSeconds))) {
         state.refreshSeconds = Number(saved.refreshSeconds);
       }
+      if (saved.filters && typeof saved.filters === "object") {
+        state.filters = {
+          gate: String(saved.filters.gate || ""),
+          checkin: String(saved.filters.checkin || ""),
+          terminal: String(saved.filters.terminal || ""),
+          timeFrom: String(saved.filters.timeFrom || ""),
+          timeTo: String(saved.filters.timeTo || ""),
+          airline: String(saved.filters.airline || ""),
+          destination: String(saved.filters.destination || ""),
+        };
+      }
     } catch {
       // Ignore invalid localStorage
     }
@@ -423,6 +451,7 @@
         maxPagesL: state.maxPagesL,
         langRotateSeconds: state.langRotateSeconds,
         refreshSeconds: state.refreshSeconds,
+        filters: state.filters,
       })
     );
   }
@@ -451,6 +480,13 @@
     const maxLRadio = document.querySelector(`input[name="max-pages-L"][value="${state.maxPagesL}"]`);
     if (maxLRadio) maxLRadio.checked = true;
     if (dom.langRotateInput) dom.langRotateInput.value = String(state.langRotateSeconds);
+    if (dom.filterGate) dom.filterGate.value = state.filters.gate;
+    if (dom.filterCheckin) dom.filterCheckin.value = state.filters.checkin;
+    if (dom.filterTerminal) dom.filterTerminal.value = state.filters.terminal;
+    if (dom.filterAirline) dom.filterAirline.value = state.filters.airline;
+    if (dom.filterDestination) dom.filterDestination.value = state.filters.destination;
+    if (dom.filterTimeFrom) dom.filterTimeFrom.value = state.filters.timeFrom;
+    if (dom.filterTimeTo) dom.filterTimeTo.value = state.filters.timeTo;
 
     updateColumnPanelsVisibility();
     updateLangHint();
@@ -504,6 +540,15 @@
     state.maxPagesL = maxLEl ? Number(maxLEl.value) : DEFAULT_MAX_PAGES;
     state.langRotateSeconds = clampLangRotateSeconds(dom.langRotateInput ? dom.langRotateInput.value : state.langRotateSeconds);
     if (dom.langRotateInput) dom.langRotateInput.value = String(state.langRotateSeconds);
+    state.filters = {
+      gate: dom.filterGate ? dom.filterGate.value.trim() : "",
+      checkin: dom.filterCheckin ? dom.filterCheckin.value.trim() : "",
+      terminal: dom.filterTerminal ? dom.filterTerminal.value.trim() : "",
+      airline: dom.filterAirline ? dom.filterAirline.value.trim() : "",
+      destination: dom.filterDestination ? dom.filterDestination.value.trim() : "",
+      timeFrom: dom.filterTimeFrom ? dom.filterTimeFrom.value.trim() : "",
+      timeTo: dom.filterTimeTo ? dom.filterTimeTo.value.trim() : "",
+    };
     saveSettings();
   }
 
@@ -770,6 +815,13 @@
           days: state.days,
           group_codeshares: "true",
         });
+        if (state.filters.gate) params.set("gate", state.filters.gate);
+        if (state.filters.checkin) params.set("checkin", state.filters.checkin);
+        if (state.filters.terminal) params.set("terminal", state.filters.terminal);
+        if (state.filters.timeFrom) params.set("time_from", state.filters.timeFrom);
+        if (state.filters.timeTo) params.set("time_to", state.filters.timeTo);
+        if (state.filters.airline) params.set("airline", state.filters.airline);
+        if (state.filters.destination) params.set("destination", state.filters.destination);
         const resp = await fetch(`/api/flights?${params.toString()}`);
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         const data = await resp.json();
@@ -961,6 +1013,22 @@
     state.selectedAirport = dom.airportSelect.value;
     updateSelectedAirportBadge();
   });
+
+  if (dom.btnClearFilters) {
+    dom.btnClearFilters.addEventListener("click", () => {
+      state.filters = {
+        gate: "",
+        checkin: "",
+        terminal: "",
+        timeFrom: "",
+        timeTo: "",
+        airline: "",
+        destination: "",
+      };
+      syncFormWithState();
+      saveSettings();
+    });
+  }
 
   dom.btnLaunch.addEventListener("click", () => enterBoard({ fullscreen: false }));
   dom.btnLaunchFs.addEventListener("click", () => enterBoard({ fullscreen: true }));

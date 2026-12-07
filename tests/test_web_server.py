@@ -259,6 +259,97 @@ class TestWebServer(unittest.TestCase):
         self.assertEqual(items[0]["codeshares"], ["AAL 8767", "ASL 7481"])
         self.assertNotIn("IBE 0434", items[0]["codeshares"])
 
+    def test_prepare_fids_flights_supports_all_six_filters(self) -> None:
+        ref = datetime(2026, 12, 7, 13, 0, tzinfo=MADRID_TZ)
+        f1 = Flight.from_api(
+            {
+                "numVuelo": "0434",
+                "iataAena": "BIO",
+                "fecha": "07/12/2026",
+                "horaProgramada": "14:10:00",
+                "iataOtro": "MAD",
+                "ciudadIataOtro": "MADRID-BARAJAS",
+                "terminal": "1",
+                "puertaPrimera": "B14",
+                "mostradorDesde": "01",
+                "mostradorHasta": "04",
+                "tipoVuelo": "S",
+                "iataCompania": "IB",
+                "oaciCompania": "IBE",
+                "nombreCompania": "Iberia",
+            }
+        )
+        f1_code = Flight.from_api(
+            {
+                "numVuelo": "7086",
+                "iataAena": "BIO",
+                "fecha": "07/12/2026",
+                "horaProgramada": "14:10:00",
+                "iataOtro": "MAD",
+                "ciudadIataOtro": "MADRID-BARAJAS",
+                "terminal": "1",
+                "puertaPrimera": "B14",
+                "tipoVuelo": "S",
+                "iataCompania": "BA",
+                "oaciCompania": "BAW",
+                "nombreCompania": "British Airways",
+            }
+        )
+        f2 = Flight.from_api(
+            {
+                "numVuelo": "3358",
+                "iataAena": "MAD",
+                "fecha": "07/12/2026",
+                "horaProgramada": "23:15:00",
+                "iataOtro": "AGP",
+                "ciudadIataOtro": "MÁLAGA-COSTA DEL SOL",
+                "terminal": "T4",
+                "puertaPrimera": "J50",
+                "mostradorDesde": "812",
+                "mostradorHasta": "819",
+                "tipoVuelo": "S",
+                "iataCompania": "V7",
+                "oaciCompania": "VOE",
+                "nombreCompania": "Volotea",
+            }
+        )
+        f3 = Flight.from_api(
+            {
+                "numVuelo": "1001",
+                "iataAena": "MAD",
+                "fecha": "08/12/2026",
+                "horaProgramada": "01:30:00",
+                "iataOtro": "LHR",
+                "ciudadIataOtro": "LONDRES / HEATHROW",
+                "terminal": "T4S",
+                "puertaPrimera": "S24",
+                "tipoVuelo": "S",
+                "iataCompania": "IB",
+                "oaciCompania": "IBE",
+                "nombreCompania": "Iberia",
+            }
+        )
+        pool = [f1, f1_code, f2, f3]
+
+        # Gate
+        self.assertEqual([x["flight_number"] for x in prepare_fids_flights(pool, now=ref, group_codeshares=True, gate="b14")], ["0434"])
+        # Check-in range (815 inside 812 a 819)
+        self.assertEqual([x["flight_number"] for x in prepare_fids_flights(pool, now=ref, group_codeshares=True, checkin="815")], ["3358"])
+        # Terminal ("4" matches "T4" without matching "T4S")
+        self.assertEqual([x["flight_number"] for x in prepare_fids_flights(pool, now=ref, group_codeshares=True, terminal="4")], ["3358"])
+        self.assertEqual([x["flight_number"] for x in prepare_fids_flights(pool, now=ref, group_codeshares=True, terminal="T4S")], ["1001"])
+        # Time window (normal and overnight)
+        self.assertEqual([x["flight_number"] for x in prepare_fids_flights(pool, now=ref, group_codeshares=True, time_from="14:00", time_to="16:00")], ["0434"])
+        self.assertEqual([x["flight_number"] for x in prepare_fids_flights(pool, now=ref, group_codeshares=True, time_from="22:00", time_to="02:00")], ["3358", "1001"])
+        # Airline (matches codeshare BAW on f1)
+        self.assertEqual([x["flight_number"] for x in prepare_fids_flights(pool, now=ref, group_codeshares=True, airline="BAW")], ["0434"])
+        # Destination (accent-insensitive "Malaga")
+        self.assertEqual([x["flight_number"] for x in prepare_fids_flights(pool, now=ref, group_codeshares=True, destination="Malaga")], ["3358"])
+
+    def test_api_flights_rejects_invalid_time_filter(self) -> None:
+        resp = self.client.get("/api/flights?airport=MAD&type=S&time_from=25:99")
+        self.assertEqual(resp.status_code, 400)
+
 
 if __name__ == "__main__":
     unittest.main()

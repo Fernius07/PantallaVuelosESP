@@ -10,6 +10,7 @@ import re
 import threading
 import time
 from typing import Any
+import unicodedata
 from urllib.parse import parse_qs, urlparse
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -54,6 +55,8 @@ def _resolve_madrid_tz() -> tzinfo:
 MADRID_TZ: tzinfo = _resolve_madrid_tz()
 
 _BLOB_ID_RE = re.compile(r"^[0-9]{1,20}$")
+_HHMM_RE = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
+_RANGE_NUMS_RE = re.compile(r"\d+")
 
 
 def _parse_flight_datetime(date_str: str | None, time_str: str | None) -> datetime | None:
@@ -178,17 +181,164 @@ def normalize_days_filter(days: str) -> str:
     return normalized
 
 
+def normalize_hhmm(value: str | None) -> str | None:
+    """Validate an optional HH:MM time string (00:00-23:59)."""
+    if value is None:
+        return None
+    text = value.strip()
+    if not text:
+        return None
+    if not _HHMM_RE.match(text):
+        raise AenaValidationError(f"Invalid time '{value}'. Expected HH:MM (00:00-23:59).")
+    return text
+
+
+def _fold_text(value: str | None) -> str:
+    """Lowercase and strip accents/diacritics for accent-insensitive matching."""
+    if not value:
+        return ""
+    decomposed = unicodedata.normalize("NFKD", value)
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch)).lower().strip()
+
+
+def _split_tokens(raw: str | None) -> tuple[str, ...]:
+    """Split a comma-separated filter string into trimmed non-empty tokens."""
+    if not raw:
+        return ()
+    return tuple(part.strip() for part in raw.split(",") if part.strip())
+
+
+def _matches_gate(item: dict[str, Any], gate_tokens: tuple[str, ...]) -> bool:
+    if not gate_tokens:
+        return True
+    item_gates: set[str] = set()
+    for field in (item.get("gate"), item.get("gate_secondary")):
+        if field:
+            item_gates.update(part.strip().upper() for part in str(field).split(",") if part.strip())
+    return any(tok.upper() in item_gates for tok in gate_tokens)
+
+
+def _extract_numeric_bounds(text: str) -> tuple[int, int] | None:
+    nums = [int(n) for n in _RANGE_NUMS_RE.findall(text)]
+    if not nums:
+        return None
+    return (min(nums), max(nums))
+
+
+def _matches_checkin(item: dict[str, Any], checkin_tokens: tuple[str, ...]) -> bool:
+    if not checkin_tokens:
+        return True
+    desks_raw = item.get("checkin_desks")
+    if not desks_raw:
+        return False
+    desks_folded = _fold_text(str(desks_raw))
+    desk_bounds = _extract_numeric_bounds(str(desks_raw))
+    for tok in checkin_tokens:
+        tok_bounds = _extract_numeric_bounds(tok) if tok.replace("-", "").replace("a", "").strip().isdigit() else None
+        if desk_bounds and tok_bounds:
+            # Overlap check handles single numbers (815 inside 812..819) and ranges (810-813)
+            if tok_bounds[0] <= desk_bounds[1] and tok_bounds[1] >= desk_bounds[0]:
+                return True
+        if _fold_text(tok) in desks_folded:
+            return True
+    return False
+
+
+def _matches_terminal(item: dict[str, Any], terminal_tokens: tuple[str, ...]) -> bool:
+    if not terminal_tokens:
+        return True
+    term = (item.get("terminal") or "").strip().upper()
+    if not term:
+        return False
+    for tok in terminal_tokens:
+        up = tok.upper()
+        if term == up or (up.isdigit() and term == f"T{up}"):
+            return True
+    return False
+
+
+def _matches_time_window(item: dict[str, Any], time_from: str | None, time_to: str | None) -> bool:
+    if not time_from and not time_to:
+        return True
+    sched = item.get("scheduled_time")
+    if not sched:
+        return False
+    if time_from and time_to:
+        if time_from <= time_to:
+            return time_from <= sched <= time_to
+        return sched >= time_from or sched <= time_to
+    if time_from:
+        return sched >= time_from
+    return sched <= time_to  # type: ignore[operator]
+
+
+def _matches_airline(item: dict[str, Any], airline_tokens: tuple[str, ...]) -> bool:
+    if not airline_tokens:
+        return True
+    haystack = " ".join(
+        part
+        for part in (
+            item.get("airline_name"),
+            item.get("airline_iata"),
+            item.get("airline_icao"),
+            item.get("flight_code"),
+            " ".join(item.get("codeshares") or ()),
+        )
+        if part
+    )
+    folded = _fold_text(haystack)
+    return any(_fold_text(tok) in folded for tok in airline_tokens)
+
+
+def _matches_destination(item: dict[str, Any], dest_tokens: tuple[str, ...]) -> bool:
+    if not dest_tokens:
+        return True
+    folded = _fold_text(f"{item.get('remote_iata') or ''} {item.get('remote_city') or ''}")
+    return any(_fold_text(tok) in folded for tok in dest_tokens)
+
+
+def _matches_fids_filters(
+    item: dict[str, Any],
+    *,
+    gate: str | None,
+    checkin: str | None,
+    terminal: str | None,
+    time_from: str | None,
+    time_to: str | None,
+    airline: str | None,
+    destination: str | None,
+) -> bool:
+    """Return True if a serialized FIDS flight matches all active optional filters."""
+    return (
+        _matches_gate(item, _split_tokens(gate))
+        and _matches_checkin(item, _split_tokens(checkin))
+        and _matches_terminal(item, _split_tokens(terminal))
+        and _matches_time_window(item, time_from, time_to)
+        and _matches_airline(item, _split_tokens(airline))
+        and _matches_destination(item, _split_tokens(destination))
+    )
+
+
 def prepare_fids_flights(
     flights: list[Flight],
     *,
     now: datetime | None = None,
     group_codeshares: bool = False,
     days: str = "today_tomorrow",
+    gate: str | None = None,
+    checkin: str | None = None,
+    terminal: str | None = None,
+    time_from: str | None = None,
+    time_to: str | None = None,
+    airline: str | None = None,
+    destination: str | None = None,
     limit: int = MAX_UPCOMING_FLIGHTS,
 ) -> list[dict[str, Any]]:
     """Filter to relevant upcoming/recent flights, sort chronologically, and optionally group codeshares."""
     ref_now = now or datetime.now(MADRID_TZ)
     normalized_days = normalize_days_filter(days)
+    norm_from = normalize_hhmm(time_from)
+    norm_to = normalize_hhmm(time_to)
     max_date = ref_now.date() if normalized_days == "today" else ref_now.date() + timedelta(days=1)
     cutoff = ref_now - timedelta(minutes=PAST_WINDOW_MINUTES)
     finished_cutoff = ref_now - timedelta(minutes=FINISHED_GRACE_MINUTES)
@@ -214,35 +364,48 @@ def prepare_fids_flights(
     ordered = [flight for _, _, flight in timed]
 
     if not group_codeshares:
-        return [serialize_flight(f) for f in ordered[:limit]]
+        serialized = [serialize_flight(f) for f in ordered]
+    else:
+        grouped: OrderedDict[tuple[Any, ...], list[Flight]] = OrderedDict()
+        for flight in ordered:
+            key = (
+                flight.scheduled_date,
+                _short_time(flight.scheduled_time),
+                flight.remote_airport_iata,
+                flight.terminal,
+                flight.gate_primary,
+                flight.baggage_belt_primary,
+            )
+            grouped.setdefault(key, []).append(flight)
 
-    grouped: OrderedDict[tuple[Any, ...], list[Flight]] = OrderedDict()
-    for flight in ordered:
-        key = (
-            flight.scheduled_date,
-            _short_time(flight.scheduled_time),
-            flight.remote_airport_iata,
-            flight.terminal,
-            flight.gate_primary,
-            flight.baggage_belt_primary,
+        serialized = []
+        for group in grouped.values():
+            primary = group[0]
+            primary_code = _format_flight_code(primary)
+            seen_codes: set[str] = {primary_code}
+            extra_codes: list[str] = []
+            for candidate in group[1:]:
+                code = _format_flight_code(candidate)
+                if code and code not in seen_codes:
+                    seen_codes.add(code)
+                    extra_codes.append(code)
+            serialized.append(serialize_flight(primary, codeshares=tuple(extra_codes)))
+
+    filtered = [
+        item
+        for item in serialized
+        if _matches_fids_filters(
+            item,
+            gate=gate,
+            checkin=checkin,
+            terminal=terminal,
+            time_from=norm_from,
+            time_to=norm_to,
+            airline=airline,
+            destination=destination,
         )
-        grouped.setdefault(key, []).append(flight)
-
-    result: list[dict[str, Any]] = []
-    for group in grouped.values():
-        primary = group[0]
-        primary_code = _format_flight_code(primary)
-        seen_codes: set[str] = {primary_code}
-        extra_codes: list[str] = []
-        for candidate in group[1:]:
-            code = _format_flight_code(candidate)
-            if code and code not in seen_codes:
-                seen_codes.add(code)
-                extra_codes.append(code)
-        result.append(serialize_flight(primary, codeshares=tuple(extra_codes)))
-        if len(result) >= limit:
-            break
-    return result
+    ]
+    return filtered[:limit]
 
 
 class AenaDataCache:
@@ -358,6 +521,13 @@ def create_app(cache: AenaDataCache | None = None) -> Starlette:
         raw_airport = request.query_params.get("airport", "MAD")
         raw_type = request.query_params.get("type", "S")
         raw_days = request.query_params.get("days", "today_tomorrow")
+        raw_gate = request.query_params.get("gate")
+        raw_checkin = request.query_params.get("checkin")
+        raw_terminal = request.query_params.get("terminal")
+        raw_time_from = request.query_params.get("time_from")
+        raw_time_to = request.query_params.get("time_to")
+        raw_airline = request.query_params.get("airline")
+        raw_destination = request.query_params.get("destination")
         group_raw = request.query_params.get("group_codeshares", "true").strip().lower()
         group_codeshares = group_raw in ("1", "true", "yes", "si")
 
@@ -365,6 +535,8 @@ def create_app(cache: AenaDataCache | None = None) -> Starlette:
             airport_code = normalize_airport_code(raw_airport)
             flight_type = normalize_direction(raw_type)
             normalized_days = normalize_days_filter(raw_days)
+            time_from = normalize_hhmm(raw_time_from)
+            time_to = normalize_hhmm(raw_time_to)
         except AenaValidationError as exc:
             return JSONResponse({"error": str(exc)}, status_code=400)
 
@@ -387,6 +559,13 @@ def create_app(cache: AenaDataCache | None = None) -> Starlette:
             now=now_madrid,
             group_codeshares=group_codeshares,
             days=normalized_days,
+            gate=raw_gate,
+            checkin=raw_checkin,
+            terminal=raw_terminal,
+            time_from=time_from,
+            time_to=time_to,
+            airline=raw_airline,
+            destination=raw_destination,
         )
         return JSONResponse(
             {
