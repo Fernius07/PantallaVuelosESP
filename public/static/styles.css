@@ -436,10 +436,6 @@ body.mode-board.cursor-hidden * {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 10px;
-  background: #080a0d;
-  border: 1px solid #272d37;
-  border-radius: 8px;
-  padding: 10px 12px;
 }
 
 .filter-field {

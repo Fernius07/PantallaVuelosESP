@@ -295,6 +295,17 @@
 
   const VALID_LANGS = Object.keys(I18N);
 
+  function emptyDirFilters(dir) {
+    if (dir === "L") {
+      return { belt: [], hall: [], terminal: [], airline: [], destination: [], timeFrom: "", timeTo: "" };
+    }
+    return { gate: [], checkin: [], terminal: [], airline: [], destination: [], timeFrom: "", timeTo: "" };
+  }
+
+  function emptyDirOptions() {
+    return { gate: [], checkin: [], belt: [], hall: [], terminal: [], airline: [], destination: [] };
+  }
+
   const state = {
     airports: [],
     selectedAirport: "BIO",
@@ -307,21 +318,13 @@
     maxPagesL: DEFAULT_MAX_PAGES,
     langRotateSeconds: DEFAULT_LANG_ROTATE_SECONDS,
     refreshSeconds: 20,
-    filters: {
-      gate: [],
-      checkin: [],
-      terminal: [],
-      airline: [],
-      destination: [],
-      timeFrom: "",
-      timeTo: "",
+    filtersByDir: {
+      S: emptyDirFilters("S"),
+      L: emptyDirFilters("L"),
     },
-    filterOptions: {
-      gate: [],
-      checkin: [],
-      terminal: [],
-      airline: [],
-      destination: [],
+    filterOptionsByDir: {
+      S: emptyDirOptions(),
+      L: emptyDirOptions(),
     },
     flightsByDir: { S: [], L: [] },
     slides: [{ dir: "S", page: 0, totalDirPages: 1 }],
@@ -352,12 +355,16 @@
     colsLCheckboxes: [...document.querySelectorAll('input[name="cols-L"]')],
     colsSGroup: document.getElementById("cols-salidas-group"),
     colsLGroup: document.getElementById("cols-llegadas-group"),
+    filtersSGroup: document.getElementById("filters-salidas-group"),
+    filtersLGroup: document.getElementById("filters-llegadas-group"),
     langRotateInput: document.getElementById("lang-rotate-seconds"),
     langHint: document.getElementById("lang-hint"),
     dayRadios: [...document.querySelectorAll('input[name="days"]')],
     multiSelects: [...document.querySelectorAll(".multi-select")],
-    filterTimeFrom: document.getElementById("filter-time-from"),
-    filterTimeTo: document.getElementById("filter-time-to"),
+    filterTimeFromS: document.getElementById("filter-S-time-from"),
+    filterTimeToS: document.getElementById("filter-S-time-to"),
+    filterTimeFromL: document.getElementById("filter-L-time-from"),
+    filterTimeToL: document.getElementById("filter-L-time-to"),
     btnClearFilters: document.getElementById("btn-clear-filters"),
     btnLaunch: document.getElementById("btn-launch"),
     btnLaunchFs: document.getElementById("btn-launch-fullscreen"),
@@ -424,13 +431,36 @@
       if ([15, 20, 30].includes(Number(saved.refreshSeconds))) {
         state.refreshSeconds = Number(saved.refreshSeconds);
       }
-      if (saved.filters && typeof saved.filters === "object") {
-        const toList = (val) => {
-          if (Array.isArray(val)) return val.map((v) => String(v).trim()).filter(Boolean);
-          if (typeof val === "string") return val.split(",").map((v) => v.trim()).filter(Boolean);
-          return [];
+      const toList = (val) => {
+        if (Array.isArray(val)) return val.map((v) => String(v).trim()).filter(Boolean);
+        if (typeof val === "string") return val.split(",").map((v) => v.trim()).filter(Boolean);
+        return [];
+      };
+      if (saved.filtersByDir && typeof saved.filtersByDir === "object") {
+        const s = saved.filtersByDir.S || {};
+        const l = saved.filtersByDir.L || {};
+        state.filtersByDir = {
+          S: {
+            gate: toList(s.gate),
+            checkin: toList(s.checkin),
+            terminal: toList(s.terminal),
+            airline: toList(s.airline),
+            destination: toList(s.destination),
+            timeFrom: String(s.timeFrom || ""),
+            timeTo: String(s.timeTo || ""),
+          },
+          L: {
+            belt: toList(l.belt),
+            hall: toList(l.hall),
+            terminal: toList(l.terminal),
+            airline: toList(l.airline),
+            destination: toList(l.destination),
+            timeFrom: String(l.timeFrom || ""),
+            timeTo: String(l.timeTo || ""),
+          },
         };
-        state.filters = {
+      } else if (saved.filters && typeof saved.filters === "object") {
+        state.filtersByDir.S = {
           gate: toList(saved.filters.gate),
           checkin: toList(saved.filters.checkin),
           terminal: toList(saved.filters.terminal),
@@ -460,7 +490,7 @@
         maxPagesL: state.maxPagesL,
         langRotateSeconds: state.langRotateSeconds,
         refreshSeconds: state.refreshSeconds,
-        filters: state.filters,
+        filtersByDir: state.filtersByDir,
       })
     );
   }
@@ -489,8 +519,10 @@
     const maxLRadio = document.querySelector(`input[name="max-pages-L"][value="${state.maxPagesL}"]`);
     if (maxLRadio) maxLRadio.checked = true;
     if (dom.langRotateInput) dom.langRotateInput.value = String(state.langRotateSeconds);
-    if (dom.filterTimeFrom) dom.filterTimeFrom.value = state.filters.timeFrom;
-    if (dom.filterTimeTo) dom.filterTimeTo.value = state.filters.timeTo;
+    if (dom.filterTimeFromS) dom.filterTimeFromS.value = state.filtersByDir.S.timeFrom;
+    if (dom.filterTimeToS) dom.filterTimeToS.value = state.filtersByDir.S.timeTo;
+    if (dom.filterTimeFromL) dom.filterTimeFromL.value = state.filtersByDir.L.timeFrom;
+    if (dom.filterTimeToL) dom.filterTimeToL.value = state.filtersByDir.L.timeTo;
 
     renderAllMultiSelects();
     updateColumnPanelsVisibility();
@@ -506,9 +538,10 @@
   }
 
   function renderMultiSelect(container) {
+    const dir = container.dataset.dir || "S";
     const key = container.dataset.filter;
-    const selectedValues = state.filters[key] || [];
-    const options = state.filterOptions[key] || [];
+    const selectedValues = (state.filtersByDir[dir] && state.filtersByDir[dir][key]) || [];
+    const options = (state.filterOptionsByDir[dir] && state.filterOptionsByDir[dir][key]) || [];
     const tagsEl = container.querySelector(".ms-tags");
     const searchEl = container.querySelector(".ms-search");
     const dropdownEl = container.querySelector(".ms-dropdown");
@@ -570,26 +603,35 @@
     const days = dayEl ? dayEl.value : state.days;
     if (!airport || dirs.length === 0) return;
 
-    const params = new URLSearchParams({
-      airport,
-      types: dirs.join(","),
-      days,
-    });
     try {
-      const resp = await fetch(`/api/filter-options?${params.toString()}`);
-      if (!resp.ok) return;
-      const data = await resp.json();
-      state.filterOptions = {
-        gate: data.gates || [],
-        checkin: data.checkins || [],
-        terminal: data.terminals || [],
-        airline: data.airlines || [],
-        destination: data.destinations || [],
-      };
-      // Prune any saved selections that no longer exist in current airport/direction/day options
-      for (const key of ["gate", "checkin", "terminal", "airline", "destination"]) {
-        const valid = new Set(state.filterOptions[key].map((opt) => opt.value));
-        state.filters[key] = (state.filters[key] || []).filter((val) => valid.has(val));
+      const results = await Promise.all(
+        dirs.map(async (dir) => {
+          const params = new URLSearchParams({ airport, types: dir, days });
+          const resp = await fetch(`/api/filter-options?${params.toString()}`);
+          if (!resp.ok) return [dir, null];
+          const data = await resp.json();
+          return [dir, data];
+        })
+      );
+
+      for (const [dir, data] of results) {
+        if (!data) continue;
+        state.filterOptionsByDir[dir] = {
+          gate: data.gates || [],
+          checkin: data.checkins || [],
+          belt: data.belts || [],
+          hall: data.halls || [],
+          terminal: data.terminals || [],
+          airline: data.airlines || [],
+          destination: data.destinations || [],
+        };
+        const keys = dir === "L"
+          ? ["belt", "hall", "terminal", "airline", "destination"]
+          : ["gate", "checkin", "terminal", "airline", "destination"];
+        for (const key of keys) {
+          const valid = new Set(state.filterOptionsByDir[dir][key].map((opt) => opt.value));
+          state.filtersByDir[dir][key] = (state.filtersByDir[dir][key] || []).filter((val) => valid.has(val));
+        }
       }
       renderAllMultiSelects();
     } catch (err) {
@@ -602,6 +644,8 @@
     const showL = dom.dirCheckboxes.find((cb) => cb.value === "L")?.checked;
     dom.colsSGroup.classList.toggle("hidden", !showS);
     dom.colsLGroup.classList.toggle("hidden", !showL);
+    dom.filtersSGroup?.classList.toggle("hidden", !showS);
+    dom.filtersLGroup?.classList.toggle("hidden", !showL);
   }
 
   function updateLangHint() {
@@ -645,10 +689,15 @@
     state.maxPagesL = maxLEl ? Number(maxLEl.value) : DEFAULT_MAX_PAGES;
     state.langRotateSeconds = clampLangRotateSeconds(dom.langRotateInput ? dom.langRotateInput.value : state.langRotateSeconds);
     if (dom.langRotateInput) dom.langRotateInput.value = String(state.langRotateSeconds);
-    state.filters = {
-      ...state.filters,
-      timeFrom: dom.filterTimeFrom ? dom.filterTimeFrom.value.trim() : "",
-      timeTo: dom.filterTimeTo ? dom.filterTimeTo.value.trim() : "",
+    state.filtersByDir.S = {
+      ...state.filtersByDir.S,
+      timeFrom: dom.filterTimeFromS ? dom.filterTimeFromS.value.trim() : "",
+      timeTo: dom.filterTimeToS ? dom.filterTimeToS.value.trim() : "",
+    };
+    state.filtersByDir.L = {
+      ...state.filtersByDir.L,
+      timeFrom: dom.filterTimeFromL ? dom.filterTimeFromL.value.trim() : "",
+      timeTo: dom.filterTimeToL ? dom.filterTimeToL.value.trim() : "",
     };
     saveSettings();
   }
@@ -919,13 +968,19 @@
           days: state.days,
           group_codeshares: "true",
         });
-        if (state.filters.gate.length) params.set("gate", state.filters.gate.join(","));
-        if (state.filters.checkin.length) params.set("checkin", state.filters.checkin.join(","));
-        if (state.filters.terminal.length) params.set("terminal", state.filters.terminal.join(","));
-        if (state.filters.timeFrom) params.set("time_from", state.filters.timeFrom);
-        if (state.filters.timeTo) params.set("time_to", state.filters.timeTo);
-        if (state.filters.airline.length) params.set("airline", state.filters.airline.join(","));
-        if (state.filters.destination.length) params.set("destination", state.filters.destination.join(","));
+        const f = state.filtersByDir[dir] || {};
+        if (dir === "S") {
+          if (f.gate?.length) params.set("gate", f.gate.join(","));
+          if (f.checkin?.length) params.set("checkin", f.checkin.join(","));
+        } else {
+          if (f.belt?.length) params.set("belt", f.belt.join(","));
+          if (f.hall?.length) params.set("hall", f.hall.join(","));
+        }
+        if (f.terminal?.length) params.set("terminal", f.terminal.join(","));
+        if (f.timeFrom) params.set("time_from", f.timeFrom);
+        if (f.timeTo) params.set("time_to", f.timeTo);
+        if (f.airline?.length) params.set("airline", f.airline.join(","));
+        if (f.destination?.length) params.set("destination", f.destination.join(","));
         const resp = await fetch(`/api/flights?${params.toString()}`);
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         const data = await resp.json();
@@ -1126,6 +1181,7 @@
   });
 
   for (const container of dom.multiSelects) {
+    const dir = container.dataset.dir || "S";
     const key = container.dataset.filter;
     const controlEl = container.querySelector(".ms-control");
     const searchEl = container.querySelector(".ms-search");
@@ -1135,7 +1191,7 @@
       const removeBtn = ev.target.closest(".ms-tag-remove");
       if (removeBtn) {
         const val = removeBtn.dataset.value;
-        state.filters[key] = (state.filters[key] || []).filter((v) => v !== val);
+        state.filtersByDir[dir][key] = (state.filtersByDir[dir][key] || []).filter((v) => v !== val);
         renderMultiSelect(container);
         saveSettings();
         return;
@@ -1168,11 +1224,11 @@
       const optBtn = ev.target.closest(".ms-option");
       if (!optBtn) return;
       const val = optBtn.dataset.value;
-      const current = state.filters[key] || [];
+      const current = state.filtersByDir[dir][key] || [];
       if (current.includes(val)) {
-        state.filters[key] = current.filter((v) => v !== val);
+        state.filtersByDir[dir][key] = current.filter((v) => v !== val);
       } else {
-        state.filters[key] = [...current, val];
+        state.filtersByDir[dir][key] = [...current, val];
       }
       searchEl.value = "";
       renderMultiSelect(container);
@@ -1189,14 +1245,9 @@
 
   if (dom.btnClearFilters) {
     dom.btnClearFilters.addEventListener("click", () => {
-      state.filters = {
-        gate: [],
-        checkin: [],
-        terminal: [],
-        airline: [],
-        destination: [],
-        timeFrom: "",
-        timeTo: "",
+      state.filtersByDir = {
+        S: emptyDirFilters("S"),
+        L: emptyDirFilters("L"),
       };
       for (const container of dom.multiSelects) {
         container.querySelector(".ms-search").value = "";

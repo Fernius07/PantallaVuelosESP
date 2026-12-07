@@ -357,6 +357,7 @@ class TestWebServer(unittest.TestCase):
         self.assertEqual(data["airport"], "MAD")
         self.assertEqual(data["types"], ["S", "L"])
         self.assertEqual([g["value"] for g in data["gates"]], ["D44"])
+        self.assertEqual([b["value"] for b in data["belts"]], ["10"])
         self.assertEqual([t["value"] for t in data["terminals"]], ["T4"])
         self.assertEqual([a["value"] for a in data["airlines"]], ["IBE", "VLG"])
         self.assertEqual([d["value"] for d in data["destinations"]], ["BCN"])
@@ -419,6 +420,48 @@ class TestWebServer(unittest.TestCase):
         self.assertEqual([x["flight_number"] for x in prepare_fids_flights(pool, now=ref, gate="B14,J50")], ["0434", "3358"])
         self.assertEqual([x["flight_number"] for x in prepare_fids_flights(pool, now=ref, terminal="1,T4S")], ["0434", "1000"])
         self.assertEqual([x["flight_number"] for x in prepare_fids_flights(pool, now=ref, airline="IBE,VOE")], ["0434", "3358"])
+
+    def test_prepare_fids_flights_supports_arrivals_belt_and_hall_filters(self) -> None:
+        ref = datetime(2026, 12, 7, 13, 0, tzinfo=MADRID_TZ)
+        a1 = Flight.from_api(
+            {
+                "numVuelo": "1476",
+                "iataAena": "BIO",
+                "fecha": "07/12/2026",
+                "horaProgramada": "14:15:00",
+                "iataOtro": "CDG",
+                "ciudadIataOtro": "PARIS",
+                "terminal": "1",
+                "cintaPrimera": "3",
+                "salaPrimera": "S",
+                "tipoVuelo": "L",
+                "iataCompania": "AF",
+                "oaciCompania": "AFR",
+                "nombreCompania": "Air France",
+            }
+        )
+        a2 = Flight.from_api(
+            {
+                "numVuelo": "1315",
+                "iataAena": "BIO",
+                "fecha": "07/12/2026",
+                "horaProgramada": "15:20:00",
+                "iataOtro": "IST",
+                "ciudadIataOtro": "ESTAMBUL",
+                "terminal": "1",
+                "cintaPrimera": "6",
+                "salaPrimera": "I",
+                "tipoVuelo": "L",
+                "iataCompania": "TK",
+                "oaciCompania": "THY",
+                "nombreCompania": "Turkish Airlines",
+            }
+        )
+        pool = [a1, a2]
+        self.assertEqual([x["flight_number"] for x in prepare_fids_flights(pool, now=ref, belt="3")], ["1476"])
+        self.assertEqual([x["flight_number"] for x in prepare_fids_flights(pool, now=ref, belt="3,6")], ["1476", "1315"])
+        self.assertEqual([x["flight_number"] for x in prepare_fids_flights(pool, now=ref, hall="I")], ["1315"])
+        self.assertEqual([x["flight_number"] for x in prepare_fids_flights(pool, now=ref, hall="S,I")], ["1476", "1315"])
 
 
 if __name__ == "__main__":

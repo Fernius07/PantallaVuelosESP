@@ -218,6 +218,25 @@ def _matches_gate(item: dict[str, Any], gate_tokens: tuple[str, ...]) -> bool:
     return any(tok.upper() in item_gates for tok in gate_tokens)
 
 
+def _matches_belt(item: dict[str, Any], belt_tokens: tuple[str, ...]) -> bool:
+    if not belt_tokens:
+        return True
+    item_belts: set[str] = set()
+    for field in (item.get("baggage_belt"), item.get("baggage_belt_secondary")):
+        if field:
+            item_belts.update(part.strip().upper() for part in str(field).split(",") if part.strip())
+    return any(tok.upper() in item_belts for tok in belt_tokens)
+
+
+def _matches_hall(item: dict[str, Any], hall_tokens: tuple[str, ...]) -> bool:
+    if not hall_tokens:
+        return True
+    hall = (item.get("baggage_hall") or "").strip().upper()
+    if not hall:
+        return False
+    return any(tok.upper() == hall for tok in hall_tokens)
+
+
 def _extract_numeric_bounds(text: str) -> tuple[int, int] | None:
     nums = [int(n) for n in _RANGE_NUMS_RE.findall(text)]
     if not nums:
@@ -302,6 +321,8 @@ def _matches_fids_filters(
     item: dict[str, Any],
     *,
     gate: str | None,
+    belt: str | None,
+    hall: str | None,
     checkin: str | None,
     terminal: str | None,
     time_from: str | None,
@@ -312,6 +333,8 @@ def _matches_fids_filters(
     """Return True if a serialized FIDS flight matches all active optional filters."""
     return (
         _matches_gate(item, _split_tokens(gate))
+        and _matches_belt(item, _split_tokens(belt))
+        and _matches_hall(item, _split_tokens(hall))
         and _matches_checkin(item, _split_tokens(checkin))
         and _matches_terminal(item, _split_tokens(terminal))
         and _matches_time_window(item, time_from, time_to)
@@ -327,6 +350,8 @@ def prepare_fids_flights(
     group_codeshares: bool = False,
     days: str = "today_tomorrow",
     gate: str | None = None,
+    belt: str | None = None,
+    hall: str | None = None,
     checkin: str | None = None,
     terminal: str | None = None,
     time_from: str | None = None,
@@ -398,6 +423,8 @@ def prepare_fids_flights(
         if _matches_fids_filters(
             item,
             gate=gate,
+            belt=belt,
+            hall=hall,
             checkin=checkin,
             terminal=terminal,
             time_from=norm_from,
@@ -418,6 +445,8 @@ def _natural_sort_key(value: str) -> tuple[Any, ...]:
 def extract_filter_options(serialized_flights: list[dict[str, Any]]) -> dict[str, list[dict[str, str]]]:
     """Build sorted unique selectable filter options from serialized FIDS flights."""
     gates_set: set[str] = set()
+    belts_set: set[str] = set()
+    halls_set: set[str] = set()
     checkins_set: set[str] = set()
     terminals_set: set[str] = set()
     airlines_map: dict[str, str | None] = {}
@@ -430,6 +459,17 @@ def extract_filter_options(serialized_flights: list[dict[str, Any]]) -> dict[str
                     cleaned = part.strip()
                     if cleaned:
                         gates_set.add(cleaned)
+
+        for field in (item.get("baggage_belt"), item.get("baggage_belt_secondary")):
+            if field:
+                for part in str(field).split(","):
+                    cleaned = part.strip()
+                    if cleaned:
+                        belts_set.add(cleaned)
+
+        hall = item.get("baggage_hall")
+        if hall:
+            halls_set.add(str(hall).strip())
 
         desks = item.get("checkin_desks")
         if desks:
@@ -461,6 +501,8 @@ def extract_filter_options(serialized_flights: list[dict[str, Any]]) -> dict[str
             destinations_map.setdefault(remote_city, remote_city)
 
     gates = [{"value": g, "label": g} for g in sorted(gates_set, key=_natural_sort_key)]
+    belts = [{"value": b, "label": b} for b in sorted(belts_set, key=_natural_sort_key)]
+    halls = [{"value": h, "label": h} for h in sorted(halls_set, key=_natural_sort_key)]
     checkins = [{"value": c, "label": c} for c in sorted(checkins_set, key=_natural_sort_key)]
     terminals = [{"value": t, "label": t} for t in sorted(terminals_set, key=_natural_sort_key)]
     airlines = sorted(
@@ -479,6 +521,8 @@ def extract_filter_options(serialized_flights: list[dict[str, Any]]) -> dict[str
     )
     return {
         "gates": gates,
+        "belts": belts,
+        "halls": halls,
         "checkins": checkins,
         "terminals": terminals,
         "airlines": airlines,
@@ -600,6 +644,8 @@ def create_app(cache: AenaDataCache | None = None) -> Starlette:
         raw_type = request.query_params.get("type", "S")
         raw_days = request.query_params.get("days", "today_tomorrow")
         raw_gate = request.query_params.get("gate")
+        raw_belt = request.query_params.get("belt")
+        raw_hall = request.query_params.get("hall")
         raw_checkin = request.query_params.get("checkin")
         raw_terminal = request.query_params.get("terminal")
         raw_time_from = request.query_params.get("time_from")
@@ -638,6 +684,8 @@ def create_app(cache: AenaDataCache | None = None) -> Starlette:
             group_codeshares=group_codeshares,
             days=normalized_days,
             gate=raw_gate,
+            belt=raw_belt,
+            hall=raw_hall,
             checkin=raw_checkin,
             terminal=raw_terminal,
             time_from=time_from,

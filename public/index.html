@@ -187,71 +187,145 @@
         <!-- 7. Filtros opcionales -->
         <section class="form-group">
           <div class="group-header-row">
-            <span class="group-label">7. Filtros opcionales (elige uno o varios valores reales; vacío = todos)</span>
+            <span class="group-label">7. Filtros opcionales por pantalla (elige uno o varios valores reales; vacío = todos)</span>
             <button type="button" id="btn-clear-filters" class="btn-link-clear">Limpiar filtros</button>
           </div>
-          <div class="filters-grid">
-            <div class="filter-field">
-              <span>Puerta</span>
-              <div class="multi-select" data-filter="gate">
-                <div class="ms-control">
-                  <div class="ms-tags"></div>
-                  <input class="ms-search" type="text" placeholder="Elegir puerta(s)..." autocomplete="off">
+          <div class="cols-config-wrap">
+            <div id="filters-salidas-group" class="cols-panel">
+              <div class="cols-panel-title">Filtros de Salidas</div>
+              <div class="filters-grid">
+                <div class="filter-field">
+                  <span>Puerta</span>
+                  <div class="multi-select" data-dir="S" data-filter="gate">
+                    <div class="ms-control">
+                      <div class="ms-tags"></div>
+                      <input class="ms-search" type="text" placeholder="Elegir puerta(s)..." autocomplete="off">
+                    </div>
+                    <div class="ms-dropdown hidden" role="listbox" aria-multiselectable="true"></div>
+                  </div>
                 </div>
-                <div class="ms-dropdown hidden" role="listbox" aria-multiselectable="true"></div>
+
+                <div class="filter-field">
+                  <span>Mostradores</span>
+                  <div class="multi-select" data-dir="S" data-filter="checkin">
+                    <div class="ms-control">
+                      <div class="ms-tags"></div>
+                      <input class="ms-search" type="text" placeholder="Elegir mostrador(es)..." autocomplete="off">
+                    </div>
+                    <div class="ms-dropdown hidden" role="listbox" aria-multiselectable="true"></div>
+                  </div>
+                </div>
+
+                <div class="filter-field">
+                  <span>Terminal</span>
+                  <div class="multi-select" data-dir="S" data-filter="terminal">
+                    <div class="ms-control">
+                      <div class="ms-tags"></div>
+                      <input class="ms-search" type="text" placeholder="Elegir terminal(es)..." autocomplete="off">
+                    </div>
+                    <div class="ms-dropdown hidden" role="listbox" aria-multiselectable="true"></div>
+                  </div>
+                </div>
+
+                <div class="filter-field">
+                  <span>Aerolínea</span>
+                  <div class="multi-select" data-dir="S" data-filter="airline">
+                    <div class="ms-control">
+                      <div class="ms-tags"></div>
+                      <input class="ms-search" type="text" placeholder="Elegir aerolínea(s)..." autocomplete="off">
+                    </div>
+                    <div class="ms-dropdown hidden" role="listbox" aria-multiselectable="true"></div>
+                  </div>
+                </div>
+
+                <div class="filter-field">
+                  <span>Destino</span>
+                  <div class="multi-select" data-dir="S" data-filter="destination">
+                    <div class="ms-control">
+                      <div class="ms-tags"></div>
+                      <input class="ms-search" type="text" placeholder="Elegir destino(s)..." autocomplete="off">
+                    </div>
+                    <div class="ms-dropdown hidden" role="listbox" aria-multiselectable="true"></div>
+                  </div>
+                </div>
+
+                <div class="filter-field">
+                  <span>Horario (desde - hasta)</span>
+                  <div class="time-range-inputs">
+                    <input id="filter-S-time-from" type="time" aria-label="Hora desde salidas">
+                    <span class="time-sep">—</span>
+                    <input id="filter-S-time-to" type="time" aria-label="Hora hasta salidas">
+                  </div>
+                </div>
               </div>
             </div>
 
-            <div class="filter-field">
-              <span>Mostradores</span>
-              <div class="multi-select" data-filter="checkin">
-                <div class="ms-control">
-                  <div class="ms-tags"></div>
-                  <input class="ms-search" type="text" placeholder="Elegir mostrador(es)..." autocomplete="off">
+            <div id="filters-llegadas-group" class="cols-panel hidden">
+              <div class="cols-panel-title">Filtros de Llegadas</div>
+              <div class="filters-grid">
+                <div class="filter-field">
+                  <span>Cinta</span>
+                  <div class="multi-select" data-dir="L" data-filter="belt">
+                    <div class="ms-control">
+                      <div class="ms-tags"></div>
+                      <input class="ms-search" type="text" placeholder="Elegir cinta(s)..." autocomplete="off">
+                    </div>
+                    <div class="ms-dropdown hidden" role="listbox" aria-multiselectable="true"></div>
+                  </div>
                 </div>
-                <div class="ms-dropdown hidden" role="listbox" aria-multiselectable="true"></div>
-              </div>
-            </div>
 
-            <div class="filter-field">
-              <span>Terminal</span>
-              <div class="multi-select" data-filter="terminal">
-                <div class="ms-control">
-                  <div class="ms-tags"></div>
-                  <input class="ms-search" type="text" placeholder="Elegir terminal(es)..." autocomplete="off">
+                <div class="filter-field">
+                  <span>Sala</span>
+                  <div class="multi-select" data-dir="L" data-filter="hall">
+                    <div class="ms-control">
+                      <div class="ms-tags"></div>
+                      <input class="ms-search" type="text" placeholder="Elegir sala(s)..." autocomplete="off">
+                    </div>
+                    <div class="ms-dropdown hidden" role="listbox" aria-multiselectable="true"></div>
+                  </div>
                 </div>
-                <div class="ms-dropdown hidden" role="listbox" aria-multiselectable="true"></div>
-              </div>
-            </div>
 
-            <div class="filter-field">
-              <span>Aerolínea</span>
-              <div class="multi-select" data-filter="airline">
-                <div class="ms-control">
-                  <div class="ms-tags"></div>
-                  <input class="ms-search" type="text" placeholder="Elegir aerolínea(s)..." autocomplete="off">
+                <div class="filter-field">
+                  <span>Terminal</span>
+                  <div class="multi-select" data-dir="L" data-filter="terminal">
+                    <div class="ms-control">
+                      <div class="ms-tags"></div>
+                      <input class="ms-search" type="text" placeholder="Elegir terminal(es)..." autocomplete="off">
+                    </div>
+                    <div class="ms-dropdown hidden" role="listbox" aria-multiselectable="true"></div>
+                  </div>
                 </div>
-                <div class="ms-dropdown hidden" role="listbox" aria-multiselectable="true"></div>
-              </div>
-            </div>
 
-            <div class="filter-field">
-              <span>Destino / Origen</span>
-              <div class="multi-select" data-filter="destination">
-                <div class="ms-control">
-                  <div class="ms-tags"></div>
-                  <input class="ms-search" type="text" placeholder="Elegir destino(s)..." autocomplete="off">
+                <div class="filter-field">
+                  <span>Aerolínea</span>
+                  <div class="multi-select" data-dir="L" data-filter="airline">
+                    <div class="ms-control">
+                      <div class="ms-tags"></div>
+                      <input class="ms-search" type="text" placeholder="Elegir aerolínea(s)..." autocomplete="off">
+                    </div>
+                    <div class="ms-dropdown hidden" role="listbox" aria-multiselectable="true"></div>
+                  </div>
                 </div>
-                <div class="ms-dropdown hidden" role="listbox" aria-multiselectable="true"></div>
-              </div>
-            </div>
 
-            <div class="filter-field">
-              <span>Horario (desde - hasta)</span>
-              <div class="time-range-inputs">
-                <input id="filter-time-from" type="time" aria-label="Hora desde">
-                <span class="time-sep">—</span>
-                <input id="filter-time-to" type="time" aria-label="Hora hasta">
+                <div class="filter-field">
+                  <span>Origen</span>
+                  <div class="multi-select" data-dir="L" data-filter="destination">
+                    <div class="ms-control">
+                      <div class="ms-tags"></div>
+                      <input class="ms-search" type="text" placeholder="Elegir origen(es)..." autocomplete="off">
+                    </div>
+                    <div class="ms-dropdown hidden" role="listbox" aria-multiselectable="true"></div>
+                  </div>
+                </div>
+
+                <div class="filter-field">
+                  <span>Horario (desde - hasta)</span>
+                  <div class="time-range-inputs">
+                    <input id="filter-L-time-from" type="time" aria-label="Hora desde llegadas">
+                    <span class="time-sep">—</span>
+                    <input id="filter-L-time-to" type="time" aria-label="Hora hasta llegadas">
+                  </div>
+                </div>
               </div>
             </div>
           </div>
