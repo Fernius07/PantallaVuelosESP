@@ -98,6 +98,55 @@ class TestWebServer(unittest.TestCase):
         resp2 = self.client.get("/api/flights?airport=MAD&type=X")
         self.assertEqual(resp2.status_code, 400)
 
+        resp3 = self.client.get("/api/flights?airport=MAD&type=S&days=next_week")
+        self.assertEqual(resp3.status_code, 400)
+
+    def test_prepare_fids_flights_filters_by_days(self) -> None:
+        ref = datetime(2026, 12, 7, 13, 0, tzinfo=MADRID_TZ)
+        today_flight = Flight.from_api(
+            {
+                "numVuelo": "101",
+                "iataAena": "MAD",
+                "iataCompania": "IB",
+                "fecha": "07/12/2026",
+                "horaProgramada": "16:00:00",
+                "tipoVuelo": "S",
+            }
+        )
+        tomorrow_flight = Flight.from_api(
+            {
+                "numVuelo": "102",
+                "iataAena": "MAD",
+                "iataCompania": "IB",
+                "fecha": "08/12/2026",
+                "horaProgramada": "09:00:00",
+                "tipoVuelo": "S",
+            }
+        )
+        day_after_flight = Flight.from_api(
+            {
+                "numVuelo": "103",
+                "iataAena": "MAD",
+                "iataCompania": "IB",
+                "fecha": "09/12/2026",
+                "horaProgramada": "09:00:00",
+                "tipoVuelo": "S",
+            }
+        )
+        only_today = prepare_fids_flights(
+            [today_flight, tomorrow_flight, day_after_flight],
+            now=ref,
+            days="today",
+        )
+        self.assertEqual([f["flight_number"] for f in only_today], ["101"])
+
+        today_and_tomorrow = prepare_fids_flights(
+            [today_flight, tomorrow_flight, day_after_flight],
+            now=ref,
+            days="today_tomorrow",
+        )
+        self.assertEqual([f["flight_number"] for f in today_and_tomorrow], ["101", "102"])
+
     def test_api_flights_formats_and_groups_codeshares(self) -> None:
         resp = self.client.get("/api/flights?airport=MAD&type=S&group_codeshares=true")
         self.assertEqual(resp.status_code, 200)

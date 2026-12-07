@@ -35,29 +35,43 @@
               placeholder="Buscar por código IATA, ciudad o nombre (ej. BIO, MAD, BCN, Bilbao...)"
               autocomplete="off"
             >
-            <select id="airport-select" size="6" aria-label="Lista de aeropuertos Aena"></select>
+            <select id="airport-select" size="5" aria-label="Lista de aeropuertos Aena"></select>
           </div>
           <p id="selected-airport-badge" class="selected-badge"></p>
         </section>
 
-        <!-- 2. Tipo y 3. Refresco -->
-        <div class="form-row-two">
+        <!-- 2. Pantallas, 3. Días, 4. Refresco -->
+        <div class="form-row-three">
           <section class="form-group">
-            <span class="group-label">2. Tipo de pantalla</span>
-            <div class="segmented" role="radiogroup" aria-label="Tipo de pantalla">
-              <label class="seg-option">
-                <input type="radio" name="direction" value="S" checked>
+            <span class="group-label">2. Pantallas a mostrar</span>
+            <div class="dir-grid" role="group" aria-label="Pantallas a mostrar">
+              <label class="chip-toggle">
+                <input type="checkbox" name="directions" value="S" checked>
                 <span>✈ Salidas</span>
               </label>
-              <label class="seg-option">
-                <input type="radio" name="direction" value="L">
+              <label class="chip-toggle">
+                <input type="checkbox" name="directions" value="L">
                 <span>🛬 Llegadas</span>
               </label>
             </div>
           </section>
 
           <section class="form-group">
-            <span class="group-label">3. Actualización de datos</span>
+            <span class="group-label">3. Días a mostrar</span>
+            <div class="segmented" role="radiogroup" aria-label="Días a mostrar">
+              <label class="seg-option">
+                <input type="radio" name="days" value="today">
+                <span>Solo hoy</span>
+              </label>
+              <label class="seg-option">
+                <input type="radio" name="days" value="today_tomorrow" checked>
+                <span>Hoy y mañana</span>
+              </label>
+            </div>
+          </section>
+
+          <section class="form-group">
+            <span class="group-label">4. Refresco</span>
             <div class="segmented" role="radiogroup" aria-label="Intervalo de actualización">
               <label class="seg-option">
                 <input type="radio" name="refresh" value="15">
@@ -75,32 +89,68 @@
           </section>
         </div>
 
-        <!-- 4. Idiomas -->
+        <!-- 5. Idiomas -->
         <section class="form-group">
-          <span class="group-label">4. Idiomas de la pantalla (alternan en cada pantalla hasta máx. 2 pantallas)</span>
+          <span class="group-label">5. Idiomas de la pantalla (alternan cada 10s en cada pantalla; máx. 2 pantallas por tipo)</span>
           <div class="lang-grid" role="group" aria-label="Idiomas de la pantalla">
-            <label class="lang-chip">
+            <label class="chip-toggle">
               <input type="checkbox" name="languages" value="es" checked>
               <span>Español</span>
             </label>
-            <label class="lang-chip">
+            <label class="chip-toggle">
               <input type="checkbox" name="languages" value="en" checked>
               <span>English</span>
             </label>
-            <label class="lang-chip">
+            <label class="chip-toggle">
               <input type="checkbox" name="languages" value="ca">
               <span>Català</span>
             </label>
-            <label class="lang-chip">
+            <label class="chip-toggle">
               <input type="checkbox" name="languages" value="eu">
               <span>Euskera</span>
             </label>
-            <label class="lang-chip">
+            <label class="chip-toggle">
               <input type="checkbox" name="languages" value="gl">
               <span>Galego</span>
             </label>
           </div>
           <p id="lang-hint" class="lang-hint"></p>
+        </section>
+
+        <!-- 6. Columnas por pantalla -->
+        <section class="form-group">
+          <span class="group-label">6. Columnas visibles por pantalla</span>
+          <div class="cols-config-wrap">
+            <div id="cols-salidas-group" class="cols-panel">
+              <div class="cols-panel-title">Columnas de Salidas</div>
+              <div class="cols-chips" role="group" aria-label="Columnas de Salidas">
+                <label class="col-chip"><input type="checkbox" name="cols-S" value="time" checked><span>Hora</span></label>
+                <label class="col-chip"><input type="checkbox" name="cols-S" value="city" checked><span>Destino</span></label>
+                <label class="col-chip"><input type="checkbox" name="cols-S" value="flight" checked><span>Vuelo</span></label>
+                <label class="col-chip"><input type="checkbox" name="cols-S" value="codeshare" checked><span>Compartido</span></label>
+                <label class="col-chip"><input type="checkbox" name="cols-S" value="est" checked><span>H.Emb.</span></label>
+                <label class="col-chip"><input type="checkbox" name="cols-S" value="terminal"><span>Terminal</span></label>
+                <label class="col-chip"><input type="checkbox" name="cols-S" value="gate" checked><span>Puerta</span></label>
+                <label class="col-chip"><input type="checkbox" name="cols-S" value="checkin"><span>Mostradores</span></label>
+                <label class="col-chip"><input type="checkbox" name="cols-S" value="obs" checked><span>Observaciones</span></label>
+              </div>
+            </div>
+
+            <div id="cols-llegadas-group" class="cols-panel hidden">
+              <div class="cols-panel-title">Columnas de Llegadas</div>
+              <div class="cols-chips" role="group" aria-label="Columnas de Llegadas">
+                <label class="col-chip"><input type="checkbox" name="cols-L" value="time" checked><span>Hora</span></label>
+                <label class="col-chip"><input type="checkbox" name="cols-L" value="city" checked><span>Origen</span></label>
+                <label class="col-chip"><input type="checkbox" name="cols-L" value="flight" checked><span>Vuelo</span></label>
+                <label class="col-chip"><input type="checkbox" name="cols-L" value="codeshare" checked><span>Compartido</span></label>
+                <label class="col-chip"><input type="checkbox" name="cols-L" value="est" checked><span>Est.</span></label>
+                <label class="col-chip"><input type="checkbox" name="cols-L" value="terminal"><span>Terminal</span></label>
+                <label class="col-chip"><input type="checkbox" name="cols-L" value="hall"><span>Sala</span></label>
+                <label class="col-chip"><input type="checkbox" name="cols-L" value="belt" checked><span>Cinta</span></label>
+                <label class="col-chip"><input type="checkbox" name="cols-L" value="obs" checked><span>Observaciones</span></label>
+              </div>
+            </div>
+          </div>
         </section>
 
         <div class="setup-actions">

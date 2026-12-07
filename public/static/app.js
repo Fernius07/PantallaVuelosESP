@@ -1,18 +1,55 @@
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "aena_fids_settings_v2";
+  const STORAGE_KEY = "aena_fids_settings_v3";
   const LANG_ROTATE_SECONDS = 10;
   const CODESHARE_ROTATE_MS = 3500;
   const MAX_PAGES = 2;
+
+  const DEFAULT_COLS_S = ["time", "city", "flight", "codeshare", "est", "gate", "obs"];
+  const DEFAULT_COLS_L = ["time", "city", "flight", "codeshare", "est", "belt", "obs"];
+
+  const COLUMN_META = {
+    time: { fr: "0.56fr", center: false },
+    city: { fr: "1.85fr", center: false },
+    flight: { fr: "1.38fr", center: false },
+    codeshare: { fr: "1.02fr", center: false },
+    est: { fr: "0.62fr", center: true },
+    terminal: { fr: "0.55fr", center: true },
+    gate: { fr: "0.58fr", center: true },
+    checkin: { fr: "0.85fr", center: true },
+    hall: { fr: "0.58fr", center: true },
+    belt: { fr: "0.58fr", center: true },
+    obs: { fr: "1.72fr", center: false },
+  };
 
   const I18N = {
     es: {
       code: "ES",
       titleS: "Salidas",
       titleL: "Llegadas",
-      colsS: ["Hora", "Destino", "Vuelo", "Compartido", "H.Emb.", "Puerta", "Observaciones"],
-      colsL: ["Hora", "Origen", "Vuelo", "Compartido", "Est.", "Cinta", "Observaciones"],
+      colsS: {
+        time: "Hora",
+        city: "Destino",
+        flight: "Vuelo",
+        codeshare: "Compartido",
+        est: "H.Emb.",
+        terminal: "Terminal",
+        gate: "Puerta",
+        checkin: "Mostradores",
+        obs: "Observaciones",
+      },
+      colsL: {
+        time: "Hora",
+        city: "Origen",
+        flight: "Vuelo",
+        codeshare: "Compartido",
+        est: "Est.",
+        terminal: "Terminal",
+        hall: "Sala",
+        belt: "Cinta",
+        obs: "Observaciones",
+      },
       statuses: {
         EMB: "EMBARCANDO",
         ULL: "UL.LLAMADA",
@@ -44,8 +81,28 @@
       code: "EN",
       titleS: "Departures",
       titleL: "Arrivals",
-      colsS: ["Time", "Destination", "Flight", "Codeshare", "Board.", "Gate", "Remarks"],
-      colsL: ["Time", "Origin", "Flight", "Codeshare", "Est.", "Belt", "Remarks"],
+      colsS: {
+        time: "Time",
+        city: "Destination",
+        flight: "Flight",
+        codeshare: "Codeshare",
+        est: "Board.",
+        terminal: "Terminal",
+        gate: "Gate",
+        checkin: "Check-in",
+        obs: "Remarks",
+      },
+      colsL: {
+        time: "Time",
+        city: "Origin",
+        flight: "Flight",
+        codeshare: "Codeshare",
+        est: "Est.",
+        terminal: "Terminal",
+        hall: "Hall",
+        belt: "Belt",
+        obs: "Remarks",
+      },
       statuses: {
         EMB: "BOARDING",
         ULL: "LAST CALL",
@@ -77,8 +134,28 @@
       code: "CA",
       titleS: "Sortides",
       titleL: "Arribades",
-      colsS: ["Hora", "Destinació", "Vol", "Compartit", "H.Emb.", "Porta", "Observacions"],
-      colsL: ["Hora", "Origen", "Vol", "Compartit", "Est.", "Cinta", "Observacions"],
+      colsS: {
+        time: "Hora",
+        city: "Destinació",
+        flight: "Vol",
+        codeshare: "Compartit",
+        est: "H.Emb.",
+        terminal: "Terminal",
+        gate: "Porta",
+        checkin: "Taulells",
+        obs: "Observacions",
+      },
+      colsL: {
+        time: "Hora",
+        city: "Origen",
+        flight: "Vol",
+        codeshare: "Compartit",
+        est: "Est.",
+        terminal: "Terminal",
+        hall: "Sala",
+        belt: "Cinta",
+        obs: "Observacions",
+      },
       statuses: {
         EMB: "EMBARCANT",
         ULL: "ÚLT. CRIDA",
@@ -110,8 +187,28 @@
       code: "EU",
       titleS: "Irteerak",
       titleL: "Iritsierak",
-      colsS: ["Ordua", "Helmuga", "Hegaldia", "Partekatua", "Ontz.O.", "Atea", "Oharrak"],
-      colsL: ["Ordua", "Jatorria", "Hegaldia", "Partekatua", "Aurr.", "Zinta", "Oharrak"],
+      colsS: {
+        time: "Ordua",
+        city: "Helmuga",
+        flight: "Hegaldia",
+        codeshare: "Partekatua",
+        est: "Ontz.O.",
+        terminal: "Terminala",
+        gate: "Atea",
+        checkin: "Fakturazioa",
+        obs: "Oharrak",
+      },
+      colsL: {
+        time: "Ordua",
+        city: "Jatorria",
+        flight: "Hegaldia",
+        codeshare: "Partekatua",
+        est: "Aurr.",
+        terminal: "Terminala",
+        hall: "Aretoa",
+        belt: "Zinta",
+        obs: "Oharrak",
+      },
       statuses: {
         EMB: "ONTZIRATZEN",
         ULL: "AZKEN DEIA",
@@ -143,8 +240,28 @@
       code: "GL",
       titleS: "Saídas",
       titleL: "Chegadas",
-      colsS: ["Hora", "Destino", "Voo", "Compartido", "H.Emb.", "Porta", "Observacións"],
-      colsL: ["Hora", "Orixe", "Voo", "Compartido", "Est.", "Cinta", "Observacións"],
+      colsS: {
+        time: "Hora",
+        city: "Destino",
+        flight: "Voo",
+        codeshare: "Compartido",
+        est: "H.Emb.",
+        terminal: "Terminal",
+        gate: "Porta",
+        checkin: "Mostradores",
+        obs: "Observacións",
+      },
+      colsL: {
+        time: "Hora",
+        city: "Orixe",
+        flight: "Voo",
+        codeshare: "Compartido",
+        est: "Est.",
+        terminal: "Terminal",
+        hall: "Sala",
+        belt: "Cinta",
+        obs: "Observacións",
+      },
       statuses: {
         EMB: "EMBARCANDO",
         ULL: "ÚLT. CHAMADA",
@@ -179,12 +296,15 @@
   const state = {
     airports: [],
     selectedAirport: "BIO",
-    direction: "S",
+    directions: ["S"],
+    days: "today_tomorrow",
     languages: ["es", "en"],
+    columnsS: [...DEFAULT_COLS_S],
+    columnsL: [...DEFAULT_COLS_L],
     refreshSeconds: 20,
-    flights: [],
-    airportInfo: null,
-    page: 0,
+    flightsByDir: { S: [], L: [] },
+    slides: [{ dir: "S", page: 0, totalDirPages: 1 }],
+    slideIndex: 0,
     langIndex: 0,
     codeshareStep: 0,
     pageSize: 12,
@@ -205,7 +325,12 @@
     airportSearch: document.getElementById("airport-search"),
     airportSelect: document.getElementById("airport-select"),
     selectedBadge: document.getElementById("selected-airport-badge"),
+    dirCheckboxes: [...document.querySelectorAll('input[name="directions"]')],
     langCheckboxes: [...document.querySelectorAll('input[name="languages"]')],
+    colsSCheckboxes: [...document.querySelectorAll('input[name="cols-S"]')],
+    colsLCheckboxes: [...document.querySelectorAll('input[name="cols-L"]')],
+    colsSGroup: document.getElementById("cols-salidas-group"),
+    colsLGroup: document.getElementById("cols-llegadas-group"),
     langHint: document.getElementById("lang-hint"),
     btnLaunch: document.getElementById("btn-launch"),
     btnLaunchFs: document.getElementById("btn-launch-fullscreen"),
@@ -235,10 +360,22 @@
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
       if (saved.selectedAirport) state.selectedAirport = saved.selectedAirport;
-      if (saved.direction === "S" || saved.direction === "L") state.direction = saved.direction;
+      if (Array.isArray(saved.directions)) {
+        const cleanDirs = saved.directions.filter((d) => d === "S" || d === "L");
+        if (cleanDirs.length > 0) state.directions = cleanDirs;
+      }
+      if (saved.days === "today" || saved.days === "today_tomorrow") {
+        state.days = saved.days;
+      }
       if (Array.isArray(saved.languages)) {
         const clean = saved.languages.filter((l) => VALID_LANGS.includes(l));
         if (clean.length > 0) state.languages = clean;
+      }
+      if (Array.isArray(saved.columnsS) && saved.columnsS.length > 0) {
+        state.columnsS = saved.columnsS.filter((c) => Boolean(I18N.es.colsS[c]));
+      }
+      if (Array.isArray(saved.columnsL) && saved.columnsL.length > 0) {
+        state.columnsL = saved.columnsL.filter((c) => Boolean(I18N.es.colsL[c]));
       }
       if ([15, 20, 30].includes(Number(saved.refreshSeconds))) {
         state.refreshSeconds = Number(saved.refreshSeconds);
@@ -254,16 +391,22 @@
       STORAGE_KEY,
       JSON.stringify({
         selectedAirport: state.selectedAirport,
-        direction: state.direction,
+        directions: state.directions,
+        days: state.days,
         languages: state.languages,
+        columnsS: state.columnsS,
+        columnsL: state.columnsL,
         refreshSeconds: state.refreshSeconds,
       })
     );
   }
 
   function syncFormWithState() {
-    const dirRadio = document.querySelector(`input[name="direction"][value="${state.direction}"]`);
-    if (dirRadio) dirRadio.checked = true;
+    for (const cb of dom.dirCheckboxes) {
+      cb.checked = state.directions.includes(cb.value);
+    }
+    const dayRadio = document.querySelector(`input[name="days"][value="${state.days}"]`);
+    if (dayRadio) dayRadio.checked = true;
 
     const refRadio = document.querySelector(`input[name="refresh"][value="${state.refreshSeconds}"]`);
     if (refRadio) refRadio.checked = true;
@@ -271,25 +414,45 @@
     for (const cb of dom.langCheckboxes) {
       cb.checked = state.languages.includes(cb.value);
     }
+    for (const cb of dom.colsSCheckboxes) {
+      cb.checked = state.columnsS.includes(cb.value);
+    }
+    for (const cb of dom.colsLCheckboxes) {
+      cb.checked = state.columnsL.includes(cb.value);
+    }
+    updateColumnPanelsVisibility();
     updateLangHint();
+  }
+
+  function updateColumnPanelsVisibility() {
+    const showS = dom.dirCheckboxes.find((cb) => cb.value === "S")?.checked;
+    const showL = dom.dirCheckboxes.find((cb) => cb.value === "L")?.checked;
+    dom.colsSGroup.classList.toggle("hidden", !showS);
+    dom.colsLGroup.classList.toggle("hidden", !showL);
   }
 
   function updateLangHint() {
     const selected = dom.langCheckboxes.filter((cb) => cb.checked).map((cb) => I18N[cb.value].code);
-    dom.langHint.textContent = `Orden de rotación en cada pantalla: ${selected.join(" → ")} (${LANG_ROTATE_SECONDS}s por idioma, máx. 2 pantallas)`;
+    dom.langHint.textContent = `Orden de rotación por pantalla: ${selected.join(" → ")} (${LANG_ROTATE_SECONDS}s por idioma)`;
   }
 
   function readFormIntoState() {
     if (dom.airportSelect.value) {
       state.selectedAirport = dom.airportSelect.value;
     }
-    const dirEl = document.querySelector('input[name="direction"]:checked');
+    const dirs = dom.dirCheckboxes.filter((cb) => cb.checked).map((cb) => cb.value);
+    const dayEl = document.querySelector('input[name="days"]:checked');
     const refEl = document.querySelector('input[name="refresh"]:checked');
     const langs = dom.langCheckboxes.filter((cb) => cb.checked).map((cb) => cb.value);
+    const colsS = dom.colsSCheckboxes.filter((cb) => cb.checked).map((cb) => cb.value);
+    const colsL = dom.colsLCheckboxes.filter((cb) => cb.checked).map((cb) => cb.value);
 
-    state.direction = dirEl ? dirEl.value : "S";
+    state.directions = dirs.length > 0 ? dirs : ["S"];
+    state.days = dayEl ? dayEl.value : "today_tomorrow";
     state.refreshSeconds = refEl ? Number(refEl.value) : 20;
     state.languages = langs.length > 0 ? langs : ["es"];
+    state.columnsS = colsS.length > 0 ? colsS : [...DEFAULT_COLS_S];
+    state.columnsL = colsL.length > 0 ? colsL : [...DEFAULT_COLS_L];
     saveSettings();
   }
 
@@ -357,8 +520,35 @@
     return Math.max(8, Math.min(13, Math.floor(available / 54)));
   }
 
+  function rebuildSlides() {
+    state.pageSize = computePageSize();
+    const maxVisible = state.pageSize * MAX_PAGES;
+    const built = [];
+
+    for (const dir of state.directions) {
+      const pool = (state.flightsByDir[dir] || []).slice(0, maxVisible);
+      const totalDirPages = Math.min(MAX_PAGES, Math.max(1, Math.ceil(pool.length / state.pageSize)));
+      for (let page = 0; page < totalDirPages; page += 1) {
+        built.push({ dir, page, totalDirPages });
+      }
+    }
+
+    state.slides = built.length > 0 ? built : [{ dir: state.directions[0] || "S", page: 0, totalDirPages: 1 }];
+    if (state.slideIndex >= state.slides.length) {
+      state.slideIndex = 0;
+    }
+  }
+
+  function activeSlide() {
+    return state.slides[state.slideIndex % state.slides.length] || { dir: "S", page: 0, totalDirPages: 1 };
+  }
+
   function activeLangCode() {
     return state.languages[state.langIndex % state.languages.length] || "es";
+  }
+
+  function activeColumnsForDir(dir) {
+    return dir === "L" ? state.columnsL : state.columnsS;
   }
 
   function formatObservation(flight, langCode) {
@@ -386,15 +576,15 @@
     return { text: "", cls: "obs-default" };
   }
 
-  function renderPlaneSvg() {
-    if (state.direction === "S") {
+  function renderPlaneSvg(dir) {
+    if (dir === "S") {
       return `<svg viewBox="0 0 24 24" fill="#08090c" aria-hidden="true"><path d="M2.5 19h19v2h-19v-2zm19.57-9.36c-.21-.8-1.04-1.28-1.84-1.06L14.92 10l-6.9-6.43-1.93.51 4.14 7.17-4.97 1.33-1.97-1.54-1.45.39 2.59 4.49L21 11.49c.81-.23 1.28-1.05 1.07-1.85z"/></svg>`;
     }
     return `<svg viewBox="0 0 24 24" fill="#08090c" aria-hidden="true"><path d="M2.5 19h19v2h-19v-2zm7.18-5.73l4.35 1.16 5.31 1.42c.8.21 1.62-.26 1.84-1.06.21-.8-.26-1.62-1.06-1.84l-5.31-1.42-2.76-9.02L10.12 2v8.28L5.15 8.95l-.93-2.32-1.45-.39v5.17l1.6.43 5.31 1.43z"/></svg>`;
   }
 
-  function renderBoardHeader(totalPages, langCode) {
-    const isDeparture = state.direction === "S";
+  function renderBoardHeader(slide, langCode) {
+    const isDeparture = slide.dir === "S";
     const titlesHtml = state.languages
       .map((code) => {
         const dict = I18N[code];
@@ -405,25 +595,27 @@
       .join("");
 
     const clock = currentMadridClock();
+    const dirTag = isDeparture ? "S" : "L";
     dom.boardHeader.innerHTML = `
       <div class="hdr-left">
-        <div class="plane-badge">${renderPlaneSvg()}</div>
+        <div class="plane-badge">${renderPlaneSvg(slide.dir)}</div>
         <div class="hdr-titles">${titlesHtml}</div>
       </div>
       <div class="hdr-meta">
         <span class="hdr-clock" id="live-clock">${clock}</span>
-        <span class="hdr-airport-page">${escapeHtml(state.selectedAirport)} · ${state.page + 1}/${totalPages}</span>
+        <span class="hdr-airport-page">${escapeHtml(state.selectedAirport)} · ${dirTag} ${slide.page + 1}/${slide.totalDirPages}</span>
       </div>
     `;
   }
 
-  function renderColumns(langCode) {
+  function renderColumns(cols, dir, langCode, gridTemplate) {
     const dict = I18N[langCode] || I18N.es;
-    const cols = state.direction === "S" ? dict.colsS : dict.colsL;
+    const labelsMap = dir === "L" ? dict.colsL : dict.colsS;
+    dom.boardColumns.style.gridTemplateColumns = gridTemplate;
     dom.boardColumns.innerHTML = cols
-      .map((label, idx) => {
-        const centerCls = idx === 4 || idx === 5 ? "col-h-center" : "";
-        return `<div class="${centerCls}">${escapeHtml(label)}</div>`;
+      .map((colKey) => {
+        const centerCls = COLUMN_META[colKey]?.center ? "col-h-center" : "";
+        return `<div class="${centerCls}">${escapeHtml(labelsMap[colKey] || colKey)}</div>`;
       })
       .join("");
   }
@@ -433,65 +625,78 @@
     return flight.codeshares[state.codeshareStep % flight.codeshares.length] || "";
   }
 
-  function renderFlightRow(flight, langCode) {
-    const isDeparture = state.direction === "S";
-    const city = flight.remote_city || flight.remote_iata || "-";
-    const obs = formatObservation(flight, langCode);
-    const gateOrBelt = isDeparture ? (flight.gate || "") : (flight.baggage_belt || "");
-    const codeshare = pickDisplayedCodeshare(flight);
-    const estDisplay = flight.estimated_time || "";
+  function renderCell(colKey, flight, dir, langCode) {
+    switch (colKey) {
+      case "time":
+        return `<div class="col-time">${escapeHtml(flight.scheduled_time || "--:--")}</div>`;
+      case "city":
+        return `<div class="col-city">${escapeHtml(flight.remote_city || flight.remote_iata || "-")}</div>`;
+      case "flight": {
+        const badgeHtml = flight.logo_url
+          ? `<span class="airline-badge"><img src="${escapeHtml(flight.logo_url)}" alt="${escapeHtml(flight.airline_name || flight.airline_iata || "")}" loading="lazy"></span>`
+          : `<span class="airline-badge"><span class="airline-fallback">${escapeHtml(flight.airline_iata || flight.airline_icao || "AENA")}</span></span>`;
+        return `<div class="col-flight">${badgeHtml}<span class="flight-code">${escapeHtml(flight.flight_code)}</span></div>`;
+      }
+      case "codeshare":
+        return `<div class="col-codeshare">${escapeHtml(pickDisplayedCodeshare(flight))}</div>`;
+      case "est":
+        return `<div class="col-est">${escapeHtml(flight.estimated_time || "")}</div>`;
+      case "terminal":
+        return `<div class="col-terminal">${escapeHtml(flight.terminal || "")}</div>`;
+      case "gate":
+        return `<div class="col-gate">${escapeHtml(flight.gate || "")}</div>`;
+      case "checkin":
+        return `<div class="col-checkin">${escapeHtml(flight.checkin_desks || "")}</div>`;
+      case "hall":
+        return `<div class="col-hall">${escapeHtml(flight.baggage_hall || "")}</div>`;
+      case "belt":
+        return `<div class="col-gate">${escapeHtml(flight.baggage_belt || "")}</div>`;
+      case "obs": {
+        const obs = formatObservation(flight, langCode);
+        return `<div class="col-obs ${obs.cls}">${escapeHtml(obs.text)}</div>`;
+      }
+      default:
+        return `<div></div>`;
+    }
+  }
 
-    const badgeHtml = flight.logo_url
-      ? `<span class="airline-badge"><img src="${escapeHtml(flight.logo_url)}" alt="${escapeHtml(flight.airline_name || flight.airline_iata || "")}" loading="lazy"></span>`
-      : `<span class="airline-badge"><span class="airline-fallback">${escapeHtml(flight.airline_iata || flight.airline_icao || "AENA")}</span></span>`;
-
-    return `
-      <div class="flight-row">
-        <div class="col-time">${escapeHtml(flight.scheduled_time || "--:--")}</div>
-        <div class="col-city">${escapeHtml(city)}</div>
-        <div class="col-flight">
-          ${badgeHtml}
-          <span class="flight-code">${escapeHtml(flight.flight_code)}</span>
-        </div>
-        <div class="col-codeshare">${escapeHtml(codeshare)}</div>
-        <div class="col-est">${escapeHtml(estDisplay)}</div>
-        <div class="col-gate">${escapeHtml(gateOrBelt)}</div>
-        <div class="col-obs ${obs.cls}">${escapeHtml(obs.text)}</div>
-      </div>
-    `;
+  function renderFlightRow(flight, cols, dir, langCode, gridTemplate) {
+    const cellsHtml = cols.map((colKey) => renderCell(colKey, flight, dir, langCode)).join("");
+    return `<div class="flight-row" style="grid-template-columns: ${gridTemplate}">${cellsHtml}</div>`;
   }
 
   function renderBoard() {
-    state.pageSize = computePageSize();
-    const maxVisibleFlights = state.pageSize * MAX_PAGES;
-    const visiblePool = state.flights.slice(0, maxVisibleFlights);
-    const totalPages = Math.min(MAX_PAGES, Math.max(1, Math.ceil(visiblePool.length / state.pageSize)));
-    if (state.page >= totalPages) {
-      state.page = 0;
-    }
-
+    rebuildSlides();
+    const slide = activeSlide();
     const langCode = activeLangCode();
     const dict = I18N[langCode] || I18N.es;
+    const cols = activeColumnsForDir(slide.dir);
+    const gridTemplate = cols.map((c) => COLUMN_META[c]?.fr || "1fr").join(" ");
 
-    renderBoardHeader(totalPages, langCode);
-    renderColumns(langCode);
+    renderBoardHeader(slide, langCode);
+    renderColumns(cols, slide.dir, langCode, gridTemplate);
 
-    dom.ctrlPageInfo.textContent = `${state.page + 1}/${totalPages}`;
+    dom.ctrlPageInfo.textContent = `${slide.dir} ${slide.page + 1}/${slide.totalDirPages}`;
     dom.ctrlLangInfo.textContent = dict.code;
 
-    if (visiblePool.length === 0) {
+    const pool = (state.flightsByDir[slide.dir] || []).slice(0, state.pageSize * MAX_PAGES);
+    if (pool.length === 0) {
       dom.boardRows.innerHTML = `<div class="empty-board-msg">${escapeHtml(dict.empty)} ${escapeHtml(state.selectedAirport)}</div>`;
       return;
     }
 
-    const start = state.page * state.pageSize;
-    const slice = visiblePool.slice(start, start + state.pageSize);
-    dom.boardRows.innerHTML = slice.map((flight) => renderFlightRow(flight, langCode)).join("");
+    const start = slide.page * state.pageSize;
+    const slice = pool.slice(start, start + state.pageSize);
+    dom.boardRows.innerHTML = slice
+      .map((flight) => renderFlightRow(flight, cols, slide.dir, langCode, gridTemplate))
+      .join("");
   }
 
   function updateVisibleCodesharesOnly() {
-    const start = state.page * state.pageSize;
-    const slice = state.flights.slice(start, start + state.pageSize);
+    const slide = activeSlide();
+    const pool = (state.flightsByDir[slide.dir] || []).slice(0, state.pageSize * MAX_PAGES);
+    const start = slide.page * state.pageSize;
+    const slice = pool.slice(start, start + state.pageSize);
     const cells = dom.boardRows.querySelectorAll(".col-codeshare");
     cells.forEach((cell, idx) => {
       const flight = slice[idx];
@@ -502,18 +707,24 @@
   }
 
   async function refreshFlights() {
-    const params = new URLSearchParams({
-      airport: state.selectedAirport,
-      type: state.direction,
-      group_codeshares: "true",
-    });
-
     try {
-      const resp = await fetch(`/api/flights?${params.toString()}`);
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const data = await resp.json();
-      state.flights = data.flights || [];
-      state.airportInfo = data.airport || null;
+      const requests = state.directions.map(async (dir) => {
+        const params = new URLSearchParams({
+          airport: state.selectedAirport,
+          type: dir,
+          days: state.days,
+          group_codeshares: "true",
+        });
+        const resp = await fetch(`/api/flights?${params.toString()}`);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+        return [dir, data.flights || []];
+      });
+
+      const entries = await Promise.all(requests);
+      for (const [dir, list] of entries) {
+        state.flightsByDir[dir] = list;
+      }
       state.countdown = state.refreshSeconds;
       renderBoard();
     } catch (err) {
@@ -521,16 +732,13 @@
     }
   }
 
-  function advanceLanguageOrPage() {
-    const maxVisibleFlights = state.pageSize * MAX_PAGES;
-    const visibleCount = Math.min(state.flights.length, maxVisibleFlights);
-    const totalPages = Math.min(MAX_PAGES, Math.max(1, Math.ceil(visibleCount / state.pageSize)));
-
+  function advanceLanguageOrSlide() {
+    rebuildSlides();
     if (state.langIndex + 1 < state.languages.length) {
       state.langIndex += 1;
     } else {
       state.langIndex = 0;
-      state.page = (state.page + 1) % totalPages;
+      state.slideIndex = (state.slideIndex + 1) % state.slides.length;
     }
     renderBoard();
   }
@@ -551,7 +759,7 @@
 
     state.rotateTimer = setInterval(() => {
       if (!state.paused) {
-        advanceLanguageOrPage();
+        advanceLanguageOrSlide();
       }
     }, LANG_ROTATE_SECONDS * 1000);
 
@@ -592,7 +800,8 @@
 
   async function enterBoard({ fullscreen = false } = {}) {
     readFormIntoState();
-    state.page = 0;
+    state.flightsByDir = { S: [], L: [] };
+    state.slideIndex = 0;
     state.langIndex = 0;
     state.codeshareStep = 0;
     state.paused = false;
@@ -645,15 +854,21 @@
     }
   }
 
-  for (const cb of dom.langCheckboxes) {
-    cb.addEventListener("change", () => {
-      const checked = dom.langCheckboxes.filter((item) => item.checked);
-      if (checked.length === 0) {
-        cb.checked = true;
-      }
-      updateLangHint();
-    });
+  function enforceAtLeastOneChecked(groupCheckboxes, onAfter) {
+    for (const cb of groupCheckboxes) {
+      cb.addEventListener("change", () => {
+        if (!groupCheckboxes.some((item) => item.checked)) {
+          cb.checked = true;
+        }
+        onAfter?.();
+      });
+    }
   }
+
+  enforceAtLeastOneChecked(dom.dirCheckboxes, updateColumnPanelsVisibility);
+  enforceAtLeastOneChecked(dom.langCheckboxes, updateLangHint);
+  enforceAtLeastOneChecked(dom.colsSCheckboxes);
+  enforceAtLeastOneChecked(dom.colsLCheckboxes);
 
   dom.airportSearch.addEventListener("input", () => {
     renderAirportOptions(dom.airportSearch.value);
@@ -670,15 +885,15 @@
   dom.btnFullscreen.addEventListener("click", toggleFullscreen);
 
   dom.btnPrevPage.addEventListener("click", () => {
-    const totalPages = Math.min(MAX_PAGES, Math.max(1, Math.ceil(state.flights.length / state.pageSize)));
-    state.page = (state.page - 1 + totalPages) % totalPages;
+    rebuildSlides();
+    state.slideIndex = (state.slideIndex - 1 + state.slides.length) % state.slides.length;
     state.langIndex = 0;
     renderBoard();
   });
 
   dom.btnNextPage.addEventListener("click", () => {
-    const totalPages = Math.min(MAX_PAGES, Math.max(1, Math.ceil(state.flights.length / state.pageSize)));
-    state.page = (state.page + 1) % totalPages;
+    rebuildSlides();
+    state.slideIndex = (state.slideIndex + 1) % state.slides.length;
     state.langIndex = 0;
     renderBoard();
   });

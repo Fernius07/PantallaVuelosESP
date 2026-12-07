@@ -158,15 +158,38 @@ def serialize_flight(flight: Flight, *, codeshares: tuple[str, ...] = ()) -> dic
     }
 
 
+_DAY_ALIASES: dict[str, str] = {
+    "today": "today",
+    "hoy": "today",
+    "1": "today",
+    "today_tomorrow": "today_tomorrow",
+    "hoy_manana": "today_tomorrow",
+    "2": "today_tomorrow",
+}
+
+
+def normalize_days_filter(days: str) -> str:
+    """Validate and normalize the day-range filter ('today' or 'today_tomorrow')."""
+    if not isinstance(days, str):
+        raise AenaValidationError("days must be a string.")
+    normalized = _DAY_ALIASES.get(days.strip().lower())
+    if normalized is None:
+        raise AenaValidationError("Invalid days parameter. Use 'today' or 'today_tomorrow'.")
+    return normalized
+
+
 def prepare_fids_flights(
     flights: list[Flight],
     *,
     now: datetime | None = None,
     group_codeshares: bool = False,
+    days: str = "today_tomorrow",
     limit: int = MAX_UPCOMING_FLIGHTS,
 ) -> list[dict[str, Any]]:
     """Filter to relevant upcoming/recent flights, sort chronologically, and optionally group codeshares."""
     ref_now = now or datetime.now(MADRID_TZ)
+    normalized_days = normalize_days_filter(days)
+    max_date = ref_now.date() if normalized_days == "today" else ref_now.date() + timedelta(days=1)
     cutoff = ref_now - timedelta(minutes=PAST_WINDOW_MINUTES)
     finished_cutoff = ref_now - timedelta(minutes=FINISHED_GRACE_MINUTES)
 
@@ -176,6 +199,8 @@ def prepare_fids_flights(
             continue
         sched_dt = _parse_flight_datetime(flight.scheduled_date, flight.scheduled_time)
         if sched_dt is None:
+            continue
+        if sched_dt.date() > max_date:
             continue
         est_dt = _parse_flight_datetime(flight.estimated_date or flight.scheduled_date, flight.estimated_time)
         effective_dt = max(sched_dt, est_dt) if est_dt else sched_dt
@@ -332,12 +357,14 @@ def create_app(cache: AenaDataCache | None = None) -> Starlette:
     async def api_flights(request: Any) -> JSONResponse:
         raw_airport = request.query_params.get("airport", "MAD")
         raw_type = request.query_params.get("type", "S")
+        raw_days = request.query_params.get("days", "today_tomorrow")
         group_raw = request.query_params.get("group_codeshares", "true").strip().lower()
         group_codeshares = group_raw in ("1", "true", "yes", "si")
 
         try:
             airport_code = normalize_airport_code(raw_airport)
             flight_type = normalize_direction(raw_type)
+            normalized_days = normalize_days_filter(raw_days)
         except AenaValidationError as exc:
             return JSONResponse({"error": str(exc)}, status_code=400)
 
@@ -359,11 +386,13 @@ def create_app(cache: AenaDataCache | None = None) -> Starlette:
             flights,
             now=now_madrid,
             group_codeshares=group_codeshares,
+            days=normalized_days,
         )
         return JSONResponse(
             {
                 "airport": airport_info,
                 "type": flight_type,
+                "days": normalized_days,
                 "updated_at": now_madrid.isoformat(),
                 "total": len(formatted),
                 "flights": formatted,
