@@ -471,6 +471,129 @@ body.mode-board.cursor-hidden * {
   border-color: var(--gold);
 }
 
+.multi-select {
+  position: relative;
+}
+
+.ms-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid #2e3440;
+  background: #10141b;
+  cursor: text;
+}
+
+.ms-control:focus-within {
+  border-color: var(--gold);
+}
+
+.ms-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.ms-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(232, 190, 36, 0.2);
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  font-size: 12px;
+  font-weight: 700;
+  max-width: 180px;
+}
+
+.ms-tag-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ms-tag-remove {
+  background: transparent;
+  border: none;
+  color: var(--gold);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+}
+
+.ms-search {
+  flex: 1 1 80px;
+  min-width: 70px;
+  width: auto !important;
+  padding: 3px 2px !important;
+  border: none !important;
+  background: transparent !important;
+  color: #f3f6fb;
+  font-size: 13px !important;
+  outline: none;
+}
+
+.ms-dropdown {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 4px);
+  z-index: 60;
+  max-height: 210px;
+  overflow-y: auto;
+  background: #11161f;
+  border: 1px solid var(--gold);
+  border-radius: 7px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.78);
+  padding: 4px;
+}
+
+.ms-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  padding: 7px 9px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: #e4eaf3;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ms-option:hover {
+  background: #1c2432;
+}
+
+.ms-option.selected {
+  background: rgba(232, 190, 36, 0.18);
+  color: var(--gold);
+}
+
+.ms-option-check {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.ms-empty {
+  padding: 8px 10px;
+  font-size: 13px;
+  color: #8c95a4;
+  text-align: center;
+}
+
 .time-range-inputs {
   display: flex;
   align-items: center;

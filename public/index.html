@@ -187,30 +187,65 @@
         <!-- 7. Filtros opcionales -->
         <section class="form-group">
           <div class="group-header-row">
-            <span class="group-label">7. Filtros opcionales (dejar vacío para mostrar todos)</span>
+            <span class="group-label">7. Filtros opcionales (elige uno o varios valores reales; vacío = todos)</span>
             <button type="button" id="btn-clear-filters" class="btn-link-clear">Limpiar filtros</button>
           </div>
           <div class="filters-grid">
-            <label class="filter-field">
+            <div class="filter-field">
               <span>Puerta</span>
-              <input id="filter-gate" type="text" placeholder="Ej. B14 o B14, B15" autocomplete="off">
-            </label>
-            <label class="filter-field">
+              <div class="multi-select" data-filter="gate">
+                <div class="ms-control">
+                  <div class="ms-tags"></div>
+                  <input class="ms-search" type="text" placeholder="Elegir puerta(s)..." autocomplete="off">
+                </div>
+                <div class="ms-dropdown hidden" role="listbox" aria-multiselectable="true"></div>
+              </div>
+            </div>
+
+            <div class="filter-field">
               <span>Mostradores</span>
-              <input id="filter-checkin" type="text" placeholder="Ej. 01 o 815" autocomplete="off">
-            </label>
-            <label class="filter-field">
+              <div class="multi-select" data-filter="checkin">
+                <div class="ms-control">
+                  <div class="ms-tags"></div>
+                  <input class="ms-search" type="text" placeholder="Elegir mostrador(es)..." autocomplete="off">
+                </div>
+                <div class="ms-dropdown hidden" role="listbox" aria-multiselectable="true"></div>
+              </div>
+            </div>
+
+            <div class="filter-field">
               <span>Terminal</span>
-              <input id="filter-terminal" type="text" placeholder="Ej. T4, T4S, 1" autocomplete="off">
-            </label>
-            <label class="filter-field">
+              <div class="multi-select" data-filter="terminal">
+                <div class="ms-control">
+                  <div class="ms-tags"></div>
+                  <input class="ms-search" type="text" placeholder="Elegir terminal(es)..." autocomplete="off">
+                </div>
+                <div class="ms-dropdown hidden" role="listbox" aria-multiselectable="true"></div>
+              </div>
+            </div>
+
+            <div class="filter-field">
               <span>Aerolínea</span>
-              <input id="filter-airline" type="text" placeholder="Ej. Iberia, VLG, IBE" autocomplete="off">
-            </label>
-            <label class="filter-field">
+              <div class="multi-select" data-filter="airline">
+                <div class="ms-control">
+                  <div class="ms-tags"></div>
+                  <input class="ms-search" type="text" placeholder="Elegir aerolínea(s)..." autocomplete="off">
+                </div>
+                <div class="ms-dropdown hidden" role="listbox" aria-multiselectable="true"></div>
+              </div>
+            </div>
+
+            <div class="filter-field">
               <span>Destino / Origen</span>
-              <input id="filter-destination" type="text" placeholder="Ej. Madrid, LHR, Londres" autocomplete="off">
-            </label>
+              <div class="multi-select" data-filter="destination">
+                <div class="ms-control">
+                  <div class="ms-tags"></div>
+                  <input class="ms-search" type="text" placeholder="Elegir destino(s)..." autocomplete="off">
+                </div>
+                <div class="ms-dropdown hidden" role="listbox" aria-multiselectable="true"></div>
+              </div>
+            </div>
+
             <div class="filter-field">
               <span>Horario (desde - hasta)</span>
               <div class="time-range-inputs">

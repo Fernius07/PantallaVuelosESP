@@ -308,13 +308,20 @@
     langRotateSeconds: DEFAULT_LANG_ROTATE_SECONDS,
     refreshSeconds: 20,
     filters: {
-      gate: "",
-      checkin: "",
-      terminal: "",
+      gate: [],
+      checkin: [],
+      terminal: [],
+      airline: [],
+      destination: [],
       timeFrom: "",
       timeTo: "",
-      airline: "",
-      destination: "",
+    },
+    filterOptions: {
+      gate: [],
+      checkin: [],
+      terminal: [],
+      airline: [],
+      destination: [],
     },
     flightsByDir: { S: [], L: [] },
     slides: [{ dir: "S", page: 0, totalDirPages: 1 }],
@@ -347,11 +354,8 @@
     colsLGroup: document.getElementById("cols-llegadas-group"),
     langRotateInput: document.getElementById("lang-rotate-seconds"),
     langHint: document.getElementById("lang-hint"),
-    filterGate: document.getElementById("filter-gate"),
-    filterCheckin: document.getElementById("filter-checkin"),
-    filterTerminal: document.getElementById("filter-terminal"),
-    filterAirline: document.getElementById("filter-airline"),
-    filterDestination: document.getElementById("filter-destination"),
+    dayRadios: [...document.querySelectorAll('input[name="days"]')],
+    multiSelects: [...document.querySelectorAll(".multi-select")],
     filterTimeFrom: document.getElementById("filter-time-from"),
     filterTimeTo: document.getElementById("filter-time-to"),
     btnClearFilters: document.getElementById("btn-clear-filters"),
@@ -421,14 +425,19 @@
         state.refreshSeconds = Number(saved.refreshSeconds);
       }
       if (saved.filters && typeof saved.filters === "object") {
+        const toList = (val) => {
+          if (Array.isArray(val)) return val.map((v) => String(v).trim()).filter(Boolean);
+          if (typeof val === "string") return val.split(",").map((v) => v.trim()).filter(Boolean);
+          return [];
+        };
         state.filters = {
-          gate: String(saved.filters.gate || ""),
-          checkin: String(saved.filters.checkin || ""),
-          terminal: String(saved.filters.terminal || ""),
+          gate: toList(saved.filters.gate),
+          checkin: toList(saved.filters.checkin),
+          terminal: toList(saved.filters.terminal),
+          airline: toList(saved.filters.airline),
+          destination: toList(saved.filters.destination),
           timeFrom: String(saved.filters.timeFrom || ""),
           timeTo: String(saved.filters.timeTo || ""),
-          airline: String(saved.filters.airline || ""),
-          destination: String(saved.filters.destination || ""),
         };
       }
     } catch {
@@ -480,16 +489,112 @@
     const maxLRadio = document.querySelector(`input[name="max-pages-L"][value="${state.maxPagesL}"]`);
     if (maxLRadio) maxLRadio.checked = true;
     if (dom.langRotateInput) dom.langRotateInput.value = String(state.langRotateSeconds);
-    if (dom.filterGate) dom.filterGate.value = state.filters.gate;
-    if (dom.filterCheckin) dom.filterCheckin.value = state.filters.checkin;
-    if (dom.filterTerminal) dom.filterTerminal.value = state.filters.terminal;
-    if (dom.filterAirline) dom.filterAirline.value = state.filters.airline;
-    if (dom.filterDestination) dom.filterDestination.value = state.filters.destination;
     if (dom.filterTimeFrom) dom.filterTimeFrom.value = state.filters.timeFrom;
     if (dom.filterTimeTo) dom.filterTimeTo.value = state.filters.timeTo;
 
+    renderAllMultiSelects();
     updateColumnPanelsVisibility();
     updateLangHint();
+  }
+
+  function foldText(text) {
+    return String(text || "")
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim();
+  }
+
+  function renderMultiSelect(container) {
+    const key = container.dataset.filter;
+    const selectedValues = state.filters[key] || [];
+    const options = state.filterOptions[key] || [];
+    const tagsEl = container.querySelector(".ms-tags");
+    const searchEl = container.querySelector(".ms-search");
+    const dropdownEl = container.querySelector(".ms-dropdown");
+
+    const labelByVal = new Map(options.map((opt) => [opt.value, opt.label]));
+    tagsEl.innerHTML = selectedValues
+      .map((val) => {
+        const label = labelByVal.get(val) || val;
+        return `
+          <span class="ms-tag">
+            <span class="ms-tag-text" title="${escapeHtml(label)}">${escapeHtml(label)}</span>
+            <button type="button" class="ms-tag-remove" data-value="${escapeHtml(val)}" aria-label="Quitar ${escapeHtml(label)}">×</button>
+          </span>
+        `;
+      })
+      .join("");
+
+    const query = foldText(searchEl.value);
+    const matching = options.filter((opt) => {
+      if (!query) return true;
+      return foldText(opt.label).includes(query) || foldText(opt.value).includes(query);
+    });
+
+    if (matching.length === 0) {
+      dropdownEl.innerHTML = `<div class="ms-empty">${options.length === 0 ? "Sin opciones disponibles para esta selección" : "Ninguna coincidencia"}</div>`;
+    } else {
+      dropdownEl.innerHTML = matching
+        .map((opt) => {
+          const isSel = selectedValues.includes(opt.value);
+          return `
+            <button type="button" class="ms-option${isSel ? " selected" : ""}" data-value="${escapeHtml(opt.value)}" role="option" aria-selected="${isSel}">
+              <span>${escapeHtml(opt.label)}</span>
+              <span class="ms-option-check">${isSel ? "✓" : ""}</span>
+            </button>
+          `;
+        })
+        .join("");
+    }
+  }
+
+  function renderAllMultiSelects() {
+    for (const container of dom.multiSelects) {
+      renderMultiSelect(container);
+    }
+  }
+
+  function closeAllMultiSelectDropdowns(exceptContainer = null) {
+    for (const container of dom.multiSelects) {
+      if (container !== exceptContainer) {
+        container.querySelector(".ms-dropdown")?.classList.add("hidden");
+      }
+    }
+  }
+
+  async function fetchFilterOptions() {
+    const airport = dom.airportSelect.value || state.selectedAirport;
+    const dirs = dom.dirCheckboxes.filter((cb) => cb.checked).map((cb) => cb.value);
+    const dayEl = document.querySelector('input[name="days"]:checked');
+    const days = dayEl ? dayEl.value : state.days;
+    if (!airport || dirs.length === 0) return;
+
+    const params = new URLSearchParams({
+      airport,
+      types: dirs.join(","),
+      days,
+    });
+    try {
+      const resp = await fetch(`/api/filter-options?${params.toString()}`);
+      if (!resp.ok) return;
+      const data = await resp.json();
+      state.filterOptions = {
+        gate: data.gates || [],
+        checkin: data.checkins || [],
+        terminal: data.terminals || [],
+        airline: data.airlines || [],
+        destination: data.destinations || [],
+      };
+      // Prune any saved selections that no longer exist in current airport/direction/day options
+      for (const key of ["gate", "checkin", "terminal", "airline", "destination"]) {
+        const valid = new Set(state.filterOptions[key].map((opt) => opt.value));
+        state.filters[key] = (state.filters[key] || []).filter((val) => valid.has(val));
+      }
+      renderAllMultiSelects();
+    } catch (err) {
+      console.error("Error cargando opciones de filtro:", err);
+    }
   }
 
   function updateColumnPanelsVisibility() {
@@ -541,11 +646,7 @@
     state.langRotateSeconds = clampLangRotateSeconds(dom.langRotateInput ? dom.langRotateInput.value : state.langRotateSeconds);
     if (dom.langRotateInput) dom.langRotateInput.value = String(state.langRotateSeconds);
     state.filters = {
-      gate: dom.filterGate ? dom.filterGate.value.trim() : "",
-      checkin: dom.filterCheckin ? dom.filterCheckin.value.trim() : "",
-      terminal: dom.filterTerminal ? dom.filterTerminal.value.trim() : "",
-      airline: dom.filterAirline ? dom.filterAirline.value.trim() : "",
-      destination: dom.filterDestination ? dom.filterDestination.value.trim() : "",
+      ...state.filters,
       timeFrom: dom.filterTimeFrom ? dom.filterTimeFrom.value.trim() : "",
       timeTo: dom.filterTimeTo ? dom.filterTimeTo.value.trim() : "",
     };
@@ -578,6 +679,7 @@
     if (!dom.airportSelect.value && filtered.length > 0) {
       dom.airportSelect.options[0].selected = true;
       state.selectedAirport = filtered[0].iata;
+      fetchFilterOptions();
     }
     updateSelectedAirportBadge();
   }
@@ -595,6 +697,7 @@
       const data = await resp.json();
       state.airports = data.airports || [];
       renderAirportOptions(dom.airportSearch.value);
+      fetchFilterOptions();
     } catch (err) {
       dom.selectedBadge.textContent = "Error cargando la lista de aeropuertos de Aena.";
       console.error(err);
@@ -815,13 +918,13 @@
           days: state.days,
           group_codeshares: "true",
         });
-        if (state.filters.gate) params.set("gate", state.filters.gate);
-        if (state.filters.checkin) params.set("checkin", state.filters.checkin);
-        if (state.filters.terminal) params.set("terminal", state.filters.terminal);
+        if (state.filters.gate.length) params.set("gate", state.filters.gate.join(","));
+        if (state.filters.checkin.length) params.set("checkin", state.filters.checkin.join(","));
+        if (state.filters.terminal.length) params.set("terminal", state.filters.terminal.join(","));
         if (state.filters.timeFrom) params.set("time_from", state.filters.timeFrom);
         if (state.filters.timeTo) params.set("time_to", state.filters.timeTo);
-        if (state.filters.airline) params.set("airline", state.filters.airline);
-        if (state.filters.destination) params.set("destination", state.filters.destination);
+        if (state.filters.airline.length) params.set("airline", state.filters.airline.join(","));
+        if (state.filters.destination.length) params.set("destination", state.filters.destination.join(","));
         const resp = await fetch(`/api/flights?${params.toString()}`);
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         const data = await resp.json();
@@ -972,7 +1075,13 @@
     }
   }
 
-  enforceAtLeastOneChecked(dom.dirCheckboxes, updateColumnPanelsVisibility);
+  enforceAtLeastOneChecked(dom.dirCheckboxes, () => {
+    updateColumnPanelsVisibility();
+    fetchFilterOptions();
+  });
+  for (const radio of dom.dayRadios) {
+    radio.addEventListener("change", fetchFilterOptions);
+  }
   enforceAtLeastOneChecked(dom.colsSCheckboxes);
   enforceAtLeastOneChecked(dom.colsLCheckboxes);
 
@@ -1012,19 +1121,85 @@
   dom.airportSelect.addEventListener("change", () => {
     state.selectedAirport = dom.airportSelect.value;
     updateSelectedAirportBadge();
+    fetchFilterOptions();
+  });
+
+  for (const container of dom.multiSelects) {
+    const key = container.dataset.filter;
+    const controlEl = container.querySelector(".ms-control");
+    const searchEl = container.querySelector(".ms-search");
+    const dropdownEl = container.querySelector(".ms-dropdown");
+
+    controlEl.addEventListener("click", (ev) => {
+      const removeBtn = ev.target.closest(".ms-tag-remove");
+      if (removeBtn) {
+        const val = removeBtn.dataset.value;
+        state.filters[key] = (state.filters[key] || []).filter((v) => v !== val);
+        renderMultiSelect(container);
+        saveSettings();
+        return;
+      }
+      closeAllMultiSelectDropdowns(container);
+      dropdownEl.classList.remove("hidden");
+      searchEl.focus();
+    });
+
+    searchEl.addEventListener("focus", () => {
+      closeAllMultiSelectDropdowns(container);
+      dropdownEl.classList.remove("hidden");
+    });
+
+    searchEl.addEventListener("input", () => {
+      dropdownEl.classList.remove("hidden");
+      renderMultiSelect(container);
+    });
+
+    searchEl.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+      } else if (ev.key === "Escape") {
+        dropdownEl.classList.add("hidden");
+        searchEl.blur();
+      }
+    });
+
+    dropdownEl.addEventListener("click", (ev) => {
+      const optBtn = ev.target.closest(".ms-option");
+      if (!optBtn) return;
+      const val = optBtn.dataset.value;
+      const current = state.filters[key] || [];
+      if (current.includes(val)) {
+        state.filters[key] = current.filter((v) => v !== val);
+      } else {
+        state.filters[key] = [...current, val];
+      }
+      searchEl.value = "";
+      renderMultiSelect(container);
+      saveSettings();
+      searchEl.focus();
+    });
+  }
+
+  document.addEventListener("click", (ev) => {
+    if (!ev.target.closest(".multi-select")) {
+      closeAllMultiSelectDropdowns();
+    }
   });
 
   if (dom.btnClearFilters) {
     dom.btnClearFilters.addEventListener("click", () => {
       state.filters = {
-        gate: "",
-        checkin: "",
-        terminal: "",
+        gate: [],
+        checkin: [],
+        terminal: [],
+        airline: [],
+        destination: [],
         timeFrom: "",
         timeTo: "",
-        airline: "",
-        destination: "",
       };
+      for (const container of dom.multiSelects) {
+        container.querySelector(".ms-search").value = "";
+      }
       syncFormWithState();
       saveSettings();
     });

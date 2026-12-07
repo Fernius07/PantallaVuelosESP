@@ -234,7 +234,8 @@ def _matches_checkin(item: dict[str, Any], checkin_tokens: tuple[str, ...]) -> b
     desks_folded = _fold_text(str(desks_raw))
     desk_bounds = _extract_numeric_bounds(str(desks_raw))
     for tok in checkin_tokens:
-        tok_bounds = _extract_numeric_bounds(tok) if tok.replace("-", "").replace("a", "").strip().isdigit() else None
+        cleaned = tok.replace("-", "").replace("a", "").replace(" ", "")
+        tok_bounds = _extract_numeric_bounds(tok) if cleaned.isdigit() else None
         if desk_bounds and tok_bounds:
             # Overlap check handles single numbers (815 inside 812..819) and ranges (810-813)
             if tok_bounds[0] <= desk_bounds[1] and tok_bounds[1] >= desk_bounds[0]:
@@ -406,6 +407,83 @@ def prepare_fids_flights(
         )
     ]
     return filtered[:limit]
+
+
+def _natural_sort_key(value: str) -> tuple[Any, ...]:
+    """Return a natural alphanumeric sort key (e.g. A2 before A12)."""
+    parts = re.split(r"(\d+)", value.upper())
+    return tuple((0, int(p)) if p.isdigit() else (1, p) for p in parts if p)
+
+
+def extract_filter_options(serialized_flights: list[dict[str, Any]]) -> dict[str, list[dict[str, str]]]:
+    """Build sorted unique selectable filter options from serialized FIDS flights."""
+    gates_set: set[str] = set()
+    checkins_set: set[str] = set()
+    terminals_set: set[str] = set()
+    airlines_map: dict[str, str | None] = {}
+    destinations_map: dict[str, str] = {}
+
+    for item in serialized_flights:
+        for field in (item.get("gate"), item.get("gate_secondary")):
+            if field:
+                for part in str(field).split(","):
+                    cleaned = part.strip()
+                    if cleaned:
+                        gates_set.add(cleaned)
+
+        desks = item.get("checkin_desks")
+        if desks:
+            checkins_set.add(str(desks).strip())
+
+        term = item.get("terminal")
+        if term:
+            terminals_set.add(str(term).strip())
+
+        code = (item.get("airline_icao") or item.get("airline_iata") or "").strip().upper()
+        name = (item.get("airline_name") or "").strip()
+        if code:
+            if code not in airlines_map or (name and not airlines_map[code]):
+                airlines_map[code] = name or None
+        elif name:
+            airlines_map.setdefault(name, name)
+
+        for cs in item.get("codeshares") or ():
+            cs_prefix = str(cs).strip().split(" ")[0].upper()
+            if cs_prefix and cs_prefix not in airlines_map:
+                airlines_map[cs_prefix] = None
+
+        remote_iata = (item.get("remote_iata") or "").strip().upper()
+        remote_city = (item.get("remote_city") or "").strip()
+        if remote_iata:
+            if remote_iata not in destinations_map or remote_city:
+                destinations_map[remote_iata] = f"{remote_iata} — {remote_city}" if remote_city else remote_iata
+        elif remote_city:
+            destinations_map.setdefault(remote_city, remote_city)
+
+    gates = [{"value": g, "label": g} for g in sorted(gates_set, key=_natural_sort_key)]
+    checkins = [{"value": c, "label": c} for c in sorted(checkins_set, key=_natural_sort_key)]
+    terminals = [{"value": t, "label": t} for t in sorted(terminals_set, key=_natural_sort_key)]
+    airlines = sorted(
+        [
+            {
+                "value": code,
+                "label": f"{name} ({code})" if name and name.upper() != code else code,
+            }
+            for code, name in airlines_map.items()
+        ],
+        key=lambda x: x["label"].lower(),
+    )
+    destinations = sorted(
+        [{"value": key, "label": label} for key, label in destinations_map.items()],
+        key=lambda x: x["label"].lower(),
+    )
+    return {
+        "gates": gates,
+        "checkins": checkins,
+        "terminals": terminals,
+        "airlines": airlines,
+        "destinations": destinations,
+    }
 
 
 class AenaDataCache:
@@ -595,9 +673,57 @@ def create_app(cache: AenaDataCache | None = None) -> Starlette:
             headers={"Cache-Control": "public, max-age=86400, s-maxage=86400"},
         )
 
+    async def api_filter_options(request: Any) -> JSONResponse:
+        raw_airport = request.query_params.get("airport", "MAD")
+        raw_types = request.query_params.get("types", "S")
+        raw_days = request.query_params.get("days", "today_tomorrow")
+
+        try:
+            airport_code = normalize_airport_code(raw_airport)
+            normalized_days = normalize_days_filter(raw_days)
+            type_tokens = _split_tokens(raw_types)
+            if not type_tokens:
+                raise AenaValidationError("types parameter cannot be empty.")
+            directions: list[FlightTypeCode] = []
+            for tok in type_tokens:
+                norm_dir = normalize_direction(tok)
+                if norm_dir not in directions:
+                    directions.append(norm_dir)
+        except AenaValidationError as exc:
+            return JSONResponse({"error": str(exc)}, status_code=400)
+
+        now_madrid = datetime.now(MADRID_TZ)
+        combined: list[dict[str, Any]] = []
+        try:
+            for direction in directions:
+                raw_flights = data_cache.get_flights(airport_code, direction)
+                combined.extend(
+                    prepare_fids_flights(
+                        raw_flights,
+                        now=now_madrid,
+                        group_codeshares=True,
+                        days=normalized_days,
+                        limit=500,
+                    )
+                )
+        except AenaAPIError as exc:
+            return JSONResponse({"error": str(exc)}, status_code=502)
+
+        options = extract_filter_options(combined)
+        return JSONResponse(
+            {
+                "airport": airport_code,
+                "types": directions,
+                "days": normalized_days,
+                **options,
+            },
+            headers={"Cache-Control": "public, s-maxage=15, stale-while-revalidate=30"},
+        )
+
     routes: list[Any] = [
         Route("/", index),
         Route("/api/airports", api_airports),
+        Route("/api/filter-options", api_filter_options),
         Route("/api/flights", api_flights),
         Route("/api/logo", api_logo),
     ]

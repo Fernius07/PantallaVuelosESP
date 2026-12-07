@@ -350,6 +350,76 @@ class TestWebServer(unittest.TestCase):
         resp = self.client.get("/api/flights?airport=MAD&type=S&time_from=25:99")
         self.assertEqual(resp.status_code, 400)
 
+    def test_api_filter_options_extracts_unique_sorted_values(self) -> None:
+        resp = self.client.get("/api/filter-options?airport=MAD&types=S,L&days=today_tomorrow")
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertEqual(data["airport"], "MAD")
+        self.assertEqual(data["types"], ["S", "L"])
+        self.assertEqual([g["value"] for g in data["gates"]], ["D44"])
+        self.assertEqual([t["value"] for t in data["terminals"]], ["T4"])
+        self.assertEqual([a["value"] for a in data["airlines"]], ["IBE", "VLG"])
+        self.assertEqual([d["value"] for d in data["destinations"]], ["BCN"])
+
+    def test_api_filter_options_validates_params(self) -> None:
+        resp = self.client.get("/api/filter-options?airport=MAD&types=INVALID")
+        self.assertEqual(resp.status_code, 400)
+
+    def test_prepare_fids_flights_supports_multi_value_filters(self) -> None:
+        ref = datetime(2026, 12, 7, 13, 0, tzinfo=MADRID_TZ)
+        f1 = Flight.from_api(
+            {
+                "numVuelo": "0434",
+                "iataAena": "BIO",
+                "fecha": "07/12/2026",
+                "horaProgramada": "14:10:00",
+                "iataOtro": "MAD",
+                "ciudadIataOtro": "MADRID",
+                "terminal": "1",
+                "puertaPrimera": "B14",
+                "tipoVuelo": "S",
+                "iataCompania": "IB",
+                "oaciCompania": "IBE",
+                "nombreCompania": "Iberia",
+            }
+        )
+        f2 = Flight.from_api(
+            {
+                "numVuelo": "3358",
+                "iataAena": "BIO",
+                "fecha": "07/12/2026",
+                "horaProgramada": "15:10:00",
+                "iataOtro": "AGP",
+                "ciudadIataOtro": "MALAGA",
+                "terminal": "2",
+                "puertaPrimera": "J50",
+                "tipoVuelo": "S",
+                "iataCompania": "V7",
+                "oaciCompania": "VOE",
+                "nombreCompania": "Volotea",
+            }
+        )
+        f3 = Flight.from_api(
+            {
+                "numVuelo": "1000",
+                "iataAena": "BIO",
+                "fecha": "07/12/2026",
+                "horaProgramada": "16:10:00",
+                "iataOtro": "LHR",
+                "ciudadIataOtro": "LONDRES",
+                "terminal": "T4S",
+                "puertaPrimera": "S24",
+                "tipoVuelo": "S",
+                "iataCompania": "BA",
+                "oaciCompania": "BAW",
+                "nombreCompania": "British Airways",
+            }
+        )
+        pool = [f1, f2, f3]
+        self.assertEqual([x["flight_number"] for x in prepare_fids_flights(pool, now=ref, gate="B14,J50")], ["0434", "3358"])
+        self.assertEqual([x["flight_number"] for x in prepare_fids_flights(pool, now=ref, terminal="1,T4S")], ["0434", "1000"])
+        self.assertEqual([x["flight_number"] for x in prepare_fids_flights(pool, now=ref, airline="IBE,VOE")], ["0434", "3358"])
+
 
 if __name__ == "__main__":
     unittest.main()
