@@ -819,14 +819,14 @@ body.mode-board.cursor-hidden * {
 
 .board-rows {
   flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: repeat(var(--page-size, 12), minmax(0, 1fr));
   overflow: hidden;
   background: var(--bg-obsidian);
 }
 
 .flight-row {
-  flex: 1 1 0;
+  height: 100%;
   min-height: 0;
   border-bottom: 1px solid var(--divider);
   background: var(--row-odd);
@@ -937,7 +937,7 @@ body.mode-board.cursor-hidden * {
 .obs-default { color: #e5e9f0; }
 
 .empty-board-msg {
-  flex: 1;
+  grid-row: 1 / -1;
   display: flex;
   align-items: center;
   justify-content: center;

@@ -881,6 +881,7 @@
 
     dom.ctrlPageInfo.textContent = `${slide.dir} ${slide.page + 1}/${slide.totalDirPages}`;
     dom.ctrlLangInfo.textContent = dict.code;
+    dom.boardRows.style.setProperty("--page-size", String(state.pageSize));
 
     const pool = (state.flightsByDir[slide.dir] || []).slice(0, state.pageSize * maxPagesForDir(slide.dir));
     if (pool.length === 0) {
