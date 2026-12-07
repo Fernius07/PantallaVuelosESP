@@ -2,7 +2,7 @@
   "use strict";
 
   const STORAGE_KEY = "aena_fids_settings_v2";
-  const LANG_ROTATE_SECONDS = 7;
+  const LANG_ROTATE_SECONDS = 10;
   const CODESHARE_ROTATE_MS = 3500;
   const MAX_PAGES = 2;
 
