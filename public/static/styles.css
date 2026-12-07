@@ -1,6 +1,13 @@
 :root {
-  --font-fids: "Barlow Condensed", "Roboto Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --font-fids: "Roboto Condensed", "Barlow Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
   --font-ui: "Roboto Condensed", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --gold: #e8be24;
+  --gold-dim: rgba(232, 190, 36, 0.58);
+  --gold-col: #c69d2c;
+  --bg-obsidian: #060708;
+  --row-even: #0a0c0e;
+  --row-odd: #050607;
+  --divider: #2e333b;
 }
 
 * {
@@ -13,7 +20,7 @@ html,
 body {
   width: 100%;
   height: 100%;
-  background: #070b12;
+  background: #060708;
   color: #f3f6fb;
   font-family: var(--font-ui);
   -webkit-font-smoothing: antialiased;
@@ -41,19 +48,18 @@ body.mode-board.cursor-hidden * {
   justify-content: center;
   padding: 24px;
   background:
-    radial-gradient(circle at 18% 15%, rgba(158, 232, 45, 0.12), transparent 42%),
-    radial-gradient(circle at 85% 80%, rgba(30, 82, 168, 0.18), transparent 45%),
-    #090e17;
+    radial-gradient(circle at 18% 15%, rgba(232, 190, 36, 0.11), transparent 42%),
+    #08090c;
 }
 
 .setup-card {
   width: 100%;
-  max-width: 920px;
-  background: #101723;
-  border: 1px solid #263246;
-  border-radius: 14px;
+  max-width: 860px;
+  background: #101216;
+  border: 1px solid #2b303a;
+  border-radius: 12px;
   padding: 28px 32px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
 }
 
 .setup-header {
@@ -62,7 +68,7 @@ body.mode-board.cursor-hidden * {
   justify-content: space-between;
   gap: 16px;
   padding-bottom: 18px;
-  border-bottom: 1px solid #232f42;
+  border-bottom: 1px solid #252a33;
   margin-bottom: 22px;
 }
 
@@ -72,24 +78,32 @@ body.mode-board.cursor-hidden * {
   gap: 14px;
 }
 
-.aena-mark {
+.brand-icon {
   width: 44px;
-  height: 34px;
+  height: 44px;
+  border-radius: 6px;
+  background: var(--gold);
+  color: #08090c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  font-weight: 700;
 }
 
 .aena-wordmark {
   font-family: var(--font-fids);
-  font-size: 32px;
+  font-size: 30px;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   line-height: 1;
-  color: #ffffff;
+  color: var(--gold);
 }
 
 .setup-subtitle {
-  color: #9db0c9;
+  color: #a6adb8;
   font-size: 14px;
-  margin-top: 2px;
+  margin-top: 3px;
 }
 
 .live-pill {
@@ -97,8 +111,8 @@ body.mode-board.cursor-hidden * {
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #0b1406;
-  background: #9ee82d;
+  color: #090a0c;
+  background: var(--gold);
   padding: 6px 12px;
   border-radius: 999px;
 }
@@ -117,11 +131,11 @@ body.mode-board.cursor-hidden * {
 
 .form-group label,
 .group-label {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  color: #cfd9e8;
+  color: #d6dce5;
 }
 
 .airport-picker {
@@ -134,22 +148,22 @@ body.mode-board.cursor-hidden * {
   width: 100%;
   padding: 11px 14px;
   border-radius: 8px;
-  border: 1px solid #2d3c54;
-  background: #0b111b;
+  border: 1px solid #303642;
+  background: #080a0d;
   color: #ffffff;
   font-size: 15px;
   outline: none;
 }
 
 #airport-search:focus {
-  border-color: #9ee82d;
+  border-color: var(--gold);
 }
 
 #airport-select {
   width: 100%;
   border-radius: 8px;
-  border: 1px solid #2d3c54;
-  background: #0b111b;
+  border: 1px solid #303642;
+  background: #080a0d;
   color: #eef3fa;
   font-size: 15px;
   padding: 4px;
@@ -162,30 +176,30 @@ body.mode-board.cursor-hidden * {
 }
 
 #airport-select option:checked {
-  background: #9ee82d;
-  color: #091005;
+  background: var(--gold);
+  color: #08090c;
   font-weight: 700;
 }
 
 .selected-badge {
   font-size: 14px;
-  color: #9ee82d;
+  color: var(--gold);
   min-height: 20px;
 }
 
 .form-row-two {
   display: grid;
-  grid-template-columns: 1.4fr 1fr;
+  grid-template-columns: 1.3fr 1fr;
   gap: 18px;
 }
 
 .segmented {
   display: flex;
   gap: 8px;
-  background: #0b111b;
+  background: #080a0d;
   padding: 5px;
   border-radius: 8px;
-  border: 1px solid #263246;
+  border: 1px solid #2b303a;
 }
 
 .seg-option {
@@ -204,179 +218,60 @@ body.mode-board.cursor-hidden * {
   border-radius: 6px;
   font-size: 15px;
   font-weight: 700;
-  color: #9fb1c8;
+  color: #9ca4b2;
   transition: background 0.15s ease, color 0.15s ease;
 }
 
 .seg-option input:checked + span {
-  background: #9ee82d;
-  color: #0b1305;
+  background: var(--gold);
+  color: #08090c;
 }
 
-.theme-grid {
+.lang-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
 }
 
-.theme-card {
+.lang-chip {
   cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px;
-  border-radius: 10px;
-  border: 2px solid #253245;
-  background: #0b111b;
-  transition: border-color 0.15s ease, transform 0.15s ease;
 }
 
-.theme-card:has(input:checked) {
-  border-color: #9ee82d;
-  background: #121c29;
-}
-
-.theme-card input {
+.lang-chip input {
   display: none;
 }
 
-.theme-preview {
-  border-radius: 6px;
-  overflow: hidden;
-  padding: 6px 8px;
-  font-family: var(--font-fids);
-  font-size: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.preview-classic {
-  background: #0a0f18;
-  border: 1px solid #263142;
-}
-.preview-classic .pv-top {
-  color: #9ee82d;
-  font-weight: 700;
-  font-size: 15px;
-  text-align: center;
-}
-.preview-classic .pv-bar {
-  background: #9ee82d;
-  color: #070b10;
-  font-weight: 700;
-  padding: 2px 4px;
-}
-.preview-classic .pv-row {
-  display: flex;
-  justify-content: space-between;
-  color: #ffffff;
-}
-.preview-classic .pv-y {
-  color: #f6df4b;
-}
-.preview-classic .pv-g {
-  color: #34e065;
-  font-weight: 700;
-}
-
-.preview-t4s {
-  background: #151719;
-  border: 1px solid #33373c;
-}
-.preview-t4s .pv-top {
-  color: #f3c623;
-  font-weight: 700;
-  font-size: 15px;
-}
-.preview-t4s .pv-top small {
-  color: #e5e7eb;
-  font-weight: 400;
-}
-.preview-t4s .pv-bar {
-  color: #9ca3af;
-  border-bottom: 1px solid #34383d;
-  padding-bottom: 2px;
-}
-.preview-t4s .pv-row {
-  display: flex;
-  justify-content: space-between;
-  color: #f3f4f6;
-}
-.preview-t4s .pv-pill {
-  background: #7bc483;
-  color: #0d1d12;
-  padding: 0 4px;
-  border-radius: 2px;
-  font-weight: 700;
-}
-
-.preview-t4blue {
-  background: #0b2255;
-  border: 1px solid #254896;
-}
-.preview-t4blue .pv-top {
-  color: #ffffff;
-  font-weight: 700;
-  font-size: 15px;
-}
-.preview-t4blue .pv-top small {
-  font-weight: 400;
-  opacity: 0.85;
-}
-.preview-t4blue .pv-bar {
-  border-bottom: 1px solid rgba(255, 255, 255, 0.3);
-  color: #dbeafe;
-  padding-bottom: 2px;
-}
-.preview-t4blue .pv-row {
-  display: flex;
-  justify-content: space-between;
-  color: #ffffff;
-}
-
-.theme-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.theme-meta strong {
-  font-size: 14px;
-  color: #ffffff;
-}
-.theme-meta span {
-  font-size: 12px;
-  color: #93a4bc;
-}
-
-.form-options {
+.lang-chip span {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
+  padding: 11px 8px;
+  border-radius: 8px;
+  background: #080a0d;
+  border: 1px solid #2e343f;
+  color: #9da6b3;
+  font-size: 15px;
+  font-weight: 700;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
 }
 
-.checkbox-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-  font-size: 14px;
-  color: #c9d5e6;
-  text-transform: none !important;
-  font-weight: 500 !important;
+.lang-chip input:checked + span {
+  background: rgba(232, 190, 36, 0.16);
+  border-color: var(--gold);
+  color: var(--gold);
 }
 
-.checkbox-label input {
-  width: 17px;
-  height: 17px;
-  accent-color: #9ee82d;
+.lang-hint {
+  font-size: 13px;
+  color: #9ca4b2;
+  min-height: 18px;
 }
 
 .setup-actions {
   display: flex;
   gap: 12px;
   justify-content: flex-end;
-  margin-top: 6px;
+  margin-top: 4px;
 }
 
 .btn-primary,
@@ -388,23 +283,23 @@ body.mode-board.cursor-hidden * {
   font-size: 16px;
   font-weight: 700;
   cursor: pointer;
-  transition: transform 0.1s ease, filter 0.15s ease;
+  transition: filter 0.15s ease;
 }
 
 .btn-primary {
-  background: #9ee82d;
-  color: #0b1405;
+  background: var(--gold);
+  color: #08090c;
 }
 
 .btn-secondary {
-  background: #1d293b;
+  background: #1d2129;
   color: #eef3fa;
-  border: 1px solid #344661;
+  border: 1px solid #353c49;
 }
 
 .btn-primary:hover,
 .btn-secondary:hover {
-  filter: brightness(1.07);
+  filter: brightness(1.08);
 }
 
 /* ================= CONTROLES FLOTANTES EN PANTALLA ================= */
@@ -419,8 +314,8 @@ body.mode-board.cursor-hidden * {
   gap: 6px;
   padding: 6px 10px;
   border-radius: 999px;
-  background: rgba(8, 12, 20, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(10, 12, 16, 0.88);
+  border: 1px solid rgba(232, 190, 36, 0.35);
   backdrop-filter: blur(8px);
   opacity: 0;
   pointer-events: none;
@@ -445,19 +340,19 @@ body.mode-board.cursor-hidden * {
 }
 
 .floating-controls button:hover {
-  background: rgba(158, 232, 45, 0.85);
-  color: #070b10;
+  background: var(--gold);
+  color: #08090c;
 }
 
 .ctrl-badge {
   font-size: 12px;
   font-weight: 700;
-  color: #cbd5e1;
+  color: var(--gold);
   padding: 0 4px;
   font-variant-numeric: tabular-nums;
 }
 
-/* ================= PANTALLA FIDS BASE ================= */
+/* ================= PANTALLA FIDS OFICIAL AENA ================= */
 
 .board-screen {
   width: 100vw;
@@ -465,6 +360,8 @@ body.mode-board.cursor-hidden * {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  background: var(--bg-obsidian);
+  color: #f4f7fb;
   font-family: var(--font-fids);
   font-variant-numeric: tabular-nums;
   user-select: none;
@@ -472,12 +369,111 @@ body.mode-board.cursor-hidden * {
 
 .board-header {
   flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(12px, 1.8vw, 28px);
+  padding: clamp(8px, 1.3vh, 16px) clamp(16px, 2vw, 30px);
+  background: linear-gradient(180deg, #1b1e23 0%, #090a0c 100%);
+  border-bottom: 1px solid #3c424b;
+}
+
+.hdr-left {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 2vw, 32px);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.plane-badge {
+  width: clamp(44px, 6.2vh, 68px);
+  height: clamp(44px, 6.2vh, 68px);
+  border-radius: 6px;
+  background: var(--gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.plane-badge svg {
+  width: 72%;
+  height: 72%;
+}
+
+.hdr-titles {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-around;
+  gap: clamp(14px, 2.4vw, 44px);
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
+.hdr-lang-title {
+  font-size: clamp(32px, 5.2vh, 58px);
+  font-weight: 700;
+  line-height: 0.96;
+  letter-spacing: 0.01em;
+  color: var(--gold-dim);
+  white-space: nowrap;
+  transition: color 0.25s ease, opacity 0.25s ease;
+}
+
+.hdr-lang-title.active {
+  color: var(--gold);
+}
+
+.hdr-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 1.05;
+}
+
+.hdr-clock {
+  font-size: clamp(24px, 3.6vh, 40px);
+  font-weight: 700;
+  color: #e5e9f0;
+  letter-spacing: 0.03em;
+}
+
+.hdr-airport-page {
+  font-size: clamp(12px, 1.55vh, 17px);
+  font-weight: 600;
+  color: var(--gold-col);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+/* Barra de columnas: Hora | Destino | Vuelo | Compartido | H.Emb. | Puerta | Observaciones */
+.board-columns,
+.flight-row {
+  display: grid;
+  grid-template-columns: 0.56fr 1.85fr 1.38fr 1.02fr 0.62fr 0.58fr 1.72fr;
+  column-gap: clamp(6px, 0.8vw, 14px);
+  padding-left: clamp(14px, 1.8vw, 28px);
+  padding-right: clamp(14px, 1.8vw, 28px);
+  align-items: center;
 }
 
 .board-columns {
   flex: 0 0 auto;
-  display: grid;
-  align-items: center;
+  background: #08090b;
+  color: var(--gold-col);
+  border-bottom: 1px solid #484e57;
+  font-size: clamp(15px, 2.05vh, 24px);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding-top: clamp(4px, 0.55vh, 8px);
+  padding-bottom: clamp(4px, 0.55vh, 8px);
+}
+
+.board-columns .col-h-center {
+  text-align: center;
 }
 
 .board-rows {
@@ -485,156 +481,47 @@ body.mode-board.cursor-hidden * {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  background: var(--bg-obsidian);
 }
 
 .flight-row {
   flex: 1 1 0;
-  display: grid;
-  align-items: center;
   min-height: 0;
-}
-
-.board-footer {
-  flex: 0 0 auto;
-}
-
-.empty-board-msg {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: clamp(22px, 2.5vw, 36px);
-  color: #cbd5e1;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-/* ================= TEMA 1: AENA CLÁSICO (FOTO 3) ================= */
-
-.theme-classic {
-  background: #0a0f18;
-  color: #f4f7fb;
-}
-
-.theme-classic .board-header {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  padding: clamp(6px, 0.9vh, 12px) clamp(14px, 1.8vw, 28px);
-  background: linear-gradient(180deg, #0d1420 0%, #090e17 100%);
-}
-
-.theme-classic .hdr-left {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
-.theme-classic .hdr-logo {
-  height: clamp(32px, 4.4vh, 48px);
-  width: auto;
-  flex-shrink: 0;
-}
-
-.theme-classic .hdr-airport-stack {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.02;
-  min-width: 0;
-}
-
-.theme-classic .hdr-aena-label {
-  font-size: clamp(16px, 2vh, 22px);
-  font-weight: 700;
-  color: #9ee82d;
-  letter-spacing: 0.03em;
-}
-
-.theme-classic .hdr-airport-name {
-  font-size: clamp(15px, 1.9vh, 22px);
+  border-bottom: 1px solid var(--divider);
+  background: var(--row-odd);
+  font-size: clamp(20px, 2.95vh, 36px);
   font-weight: 500;
-  color: #e6edf7;
+  letter-spacing: 0.015em;
+}
+
+.flight-row:nth-child(even) {
+  background: var(--row-even);
+}
+
+.col-time {
+  color: #e4e8ee;
+  font-weight: 500;
+}
+
+.col-city {
+  color: #f7f9fc;
+  font-weight: 600;
+  text-transform: uppercase;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.theme-classic .hdr-title {
-  font-size: clamp(36px, 5.4vh, 64px);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  line-height: 0.95;
-  color: #9ee82d;
-  text-transform: uppercase;
-}
-
-.theme-classic .hdr-right {
-  display: flex;
-  align-items: baseline;
-  justify-content: flex-end;
-  gap: 18px;
-}
-
-.theme-classic .hdr-clock {
-  font-size: clamp(28px, 4vh, 46px);
-  font-weight: 700;
-  color: #ffffff;
-  letter-spacing: 0.03em;
-}
-
-.theme-classic .hdr-page {
-  font-size: clamp(15px, 1.8vh, 21px);
-  font-weight: 600;
-  color: #9ee82d;
-  letter-spacing: 0.04em;
-}
-
-.theme-classic .board-columns,
-.theme-classic .flight-row {
-  grid-template-columns: 0.72fr 1.65fr 2.55fr 0.68fr 0.88fr 1.75fr;
-  column-gap: clamp(8px, 1vw, 18px);
-  padding: 0 clamp(14px, 1.8vw, 28px);
-}
-
-.theme-classic .board-columns {
-  background: #9ee82d;
-  color: #070b10;
-  font-size: clamp(16px, 2.2vh, 26px);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  padding-top: clamp(3px, 0.45vh, 6px);
-  padding-bottom: clamp(3px, 0.45vh, 6px);
-}
-
-.theme-classic .flight-row {
-  border-bottom: 1px solid #303d52;
-  background: #0a1019;
-  font-size: clamp(20px, 3vh, 36px);
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-
-.theme-classic .flight-row:nth-child(even) {
-  background: #101723;
-}
-
-.theme-classic .col-time {
-  color: #ffffff;
-  font-weight: 700;
-}
-
-.theme-classic .col-flight {
+.col-flight {
   display: flex;
   align-items: center;
-  gap: clamp(8px, 0.9vw, 14px);
+  gap: clamp(6px, 0.7vw, 12px);
   min-width: 0;
 }
 
-.theme-classic .airline-badge {
-  width: clamp(54px, 5.2vw, 86px);
-  height: clamp(22px, 3.2vh, 38px);
+.airline-badge {
+  width: clamp(46px, 4.3vw, 72px);
+  height: clamp(20px, 2.9vh, 34px);
   background: #ffffff;
   border-radius: 2px;
   display: inline-flex;
@@ -645,419 +532,79 @@ body.mode-board.cursor-hidden * {
   padding: 1px 3px;
 }
 
-.theme-classic .airline-badge img {
+.airline-badge img {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
 }
 
-.theme-classic .airline-fallback {
-  font-size: clamp(12px, 1.5vh, 18px);
+.airline-fallback {
+  font-size: clamp(11px, 1.35vh, 16px);
   font-weight: 700;
-  color: #0a1019;
+  color: #08090c;
 }
 
-.theme-classic .flight-code {
-  color: #ffffff;
+.flight-code {
+  color: #f4f7fb;
   font-weight: 600;
   white-space: nowrap;
 }
 
-.theme-classic .col-city {
-  color: #f6e14b;
-  font-weight: 600;
-  text-transform: uppercase;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.theme-classic .city-subline {
-  display: block;
-  font-size: 0.56em;
-  color: #9bb0cb;
-  font-weight: 500;
-  line-height: 1.05;
-}
-
-.theme-classic .col-term,
-.theme-classic .col-gate {
-  color: #ffffff;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.theme-classic .col-obs {
-  font-weight: 700;
-  text-transform: uppercase;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.obs-boarding { color: #34e065 !important; }
-.obs-estimated { color: #f6e14b !important; }
-.obs-closed { color: #eef3fa !important; }
-.obs-cancelled { color: #ff5b52 !important; }
-.obs-default { color: #e2e8f0 !important; }
-
-.theme-classic .board-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 5px clamp(14px, 1.8vw, 28px);
-  background: #070b12;
-  border-top: 1px solid #263245;
-  color: #95a7bf;
-  font-size: clamp(12px, 1.5vh, 17px);
-  letter-spacing: 0.03em;
-}
-
-/* ================= TEMA 2: AENA T4S OSCURO (FOTO 1) ================= */
-
-.theme-t4s {
-  background: #141618;
-  color: #f3f4f6;
-}
-
-.theme-t4s .board-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: clamp(8px, 1.1vh, 14px) clamp(16px, 2vw, 30px);
-  background: linear-gradient(180deg, #272a2e 0%, #1a1c1e 100%);
-  border-bottom: 2px solid #44484e;
-}
-
-.theme-t4s .t4-hdr-left {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.theme-t4s .t4-plane-box {
-  width: clamp(36px, 4.8vh, 54px);
-  height: clamp(36px, 4.8vh, 54px);
-  background: #f2c94c;
-  color: #141618;
-  border-radius: 4px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: clamp(22px, 3vh, 34px);
-  font-weight: 700;
-}
-
-.theme-t4s .t4-titles {
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
-}
-
-.theme-t4s .t4-title-es {
-  font-size: clamp(30px, 4.4vh, 50px);
-  font-weight: 700;
-  color: #f2c94c;
-  line-height: 1;
-}
-
-.theme-t4s .t4-title-en {
-  font-size: clamp(26px, 3.8vh, 42px);
-  font-weight: 400;
-  color: #f3f4f6;
-  line-height: 1;
-}
-
-.theme-t4s .t4-hdr-right {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.theme-t4s .t4-airport-tag {
-  font-size: clamp(16px, 2vh, 24px);
-  color: #d1d5db;
-  font-weight: 500;
-}
-
-.theme-t4s .t4-letter-pill {
-  width: clamp(34px, 4.4vh, 48px);
-  height: clamp(34px, 4.4vh, 48px);
-  background: #8cc993;
-  color: #102415;
-  border-radius: 5px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: clamp(22px, 3vh, 34px);
-  font-weight: 700;
-}
-
-.theme-t4s .t4-clock {
-  font-size: clamp(24px, 3.4vh, 38px);
-  font-weight: 700;
-  color: #ffffff;
-}
-
-.theme-t4s .board-columns,
-.theme-t4s .flight-row {
-  grid-template-columns: 0.65fr 2.65fr 1.25fr 0.65fr 1.55fr;
-  column-gap: clamp(8px, 1vw, 16px);
-  padding: 0 clamp(16px, 2vw, 30px);
-}
-
-.theme-t4s .board-columns {
-  background: #1a1c1f;
-  color: #c7ccd1;
-  border-bottom: 2px solid #484d54;
-  font-size: clamp(15px, 2vh, 23px);
-  font-weight: 600;
-  padding-top: 5px;
-  padding-bottom: 5px;
-}
-
-.theme-t4s .flight-row {
-  border-bottom: 1px solid #35393e;
-  background: #141618;
-  font-size: clamp(19px, 2.75vh, 33px);
-  font-weight: 500;
-}
-
-.theme-t4s .flight-row:nth-child(even) {
-  background: #1a1d20;
-}
-
-.theme-t4s .col-time {
-  color: #f3f4f6;
-  font-weight: 600;
-}
-
-.theme-t4s .col-city {
-  color: #ffffff;
-  font-weight: 600;
-  line-height: 1.04;
-  overflow: hidden;
-}
-
-.theme-t4s .city-main {
-  display: block;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  text-transform: uppercase;
-}
-
-.theme-t4s .city-subline {
-  display: block;
-  font-size: 0.62em;
-  color: #c2c8cf;
-  font-weight: 400;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.theme-t4s .col-flight {
-  color: #f3f4f6;
+.col-codeshare {
+  color: #d0d6e0;
   font-weight: 500;
   white-space: nowrap;
-}
-
-.theme-t4s .gate-pill {
-  display: inline-block;
-  background: #8cc993;
-  color: #102415;
-  font-weight: 700;
-  padding: 1px 8px;
-  border-radius: 3px;
-  font-size: 0.85em;
-  line-height: 1.15;
-}
-
-.theme-t4s .col-obs {
-  font-size: 0.88em;
-  font-weight: 600;
-  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.theme-t4s .obs-closed { color: #df6d38 !important; }
-.theme-t4s .obs-boarding { color: #e8d57e !important; }
-.theme-t4s .obs-estimated { color: #54a2ff !important; }
-.theme-t4s .obs-cancelled { color: #ef4444 !important; }
-.theme-t4s .obs-default { color: #e5e7eb !important; }
-
-.theme-t4s .board-footer {
-  background: #1a1913;
-  border-top: 2px solid #484d54;
-  color: #cbb96a;
+.col-est {
+  color: #e7ebf2;
+  font-weight: 500;
   text-align: center;
-  padding: 5px 18px;
-  font-size: clamp(13px, 1.7vh, 20px);
-  font-weight: 600;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+  white-space: nowrap;
 }
 
-/* ================= TEMA 3: AENA T4 AZUL (FOTO 2) ================= */
-
-.theme-t4blue {
-  background: #0a1f4d;
+/* Puerta / Cinta: SIN color de fondo, texto limpio */
+.col-gate {
   color: #ffffff;
+  font-weight: 700;
+  text-align: center;
+  background: transparent;
+  border: none;
+  padding: 0;
+  white-space: nowrap;
 }
 
-.theme-t4blue .board-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: clamp(8px, 1.1vh, 14px) clamp(16px, 2vw, 30px);
-  background: linear-gradient(180deg, #071638 0%, #0a1f4d 100%);
-  border-bottom: 2px solid rgba(255, 255, 255, 0.35);
+.col-obs {
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.theme-t4blue .t4-hdr-left {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
+.obs-boarding { color: #36d95e; }
+.obs-cancelled { color: #dd3428; }
+.obs-lastcall { color: #e2b830; }
+.obs-closed { color: #d87b34; }
+.obs-info { color: #bca56b; font-weight: 500; }
+.obs-default { color: #e5e9f0; }
 
-.theme-t4blue .t4-plane-box {
-  width: clamp(36px, 4.8vh, 54px);
-  height: clamp(36px, 4.8vh, 54px);
-  background: #ffffff;
-  color: #071638;
-  border-radius: 4px;
+.empty-board-msg {
+  flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: clamp(22px, 3vh, 34px);
-  font-weight: 700;
-}
-
-.theme-t4blue .t4-titles {
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
-}
-
-.theme-t4blue .t4-title-es {
-  font-size: clamp(30px, 4.4vh, 50px);
-  font-weight: 700;
-  color: #ffffff;
-  line-height: 1;
-}
-
-.theme-t4blue .t4-title-en {
-  font-size: clamp(26px, 3.8vh, 42px);
-  font-weight: 400;
-  color: #dbeafe;
-  line-height: 1;
-}
-
-.theme-t4blue .t4-hdr-right {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.theme-t4blue .t4-airport-tag {
-  font-size: clamp(16px, 2vh, 24px);
-  color: #dbeafe;
-  font-weight: 500;
-}
-
-.theme-t4blue .t4-clock {
-  font-size: clamp(24px, 3.4vh, 38px);
-  font-weight: 700;
-  color: #ffffff;
-}
-
-.theme-t4blue .board-columns,
-.theme-t4blue .flight-row {
-  grid-template-columns: 0.65fr 2.45fr 1.25fr 0.7fr 1.55fr;
-  column-gap: clamp(8px, 1vw, 16px);
-  padding: 0 clamp(16px, 2vw, 30px);
-}
-
-.theme-t4blue .board-columns {
-  background: #081940;
-  color: #e2ecff;
-  border-bottom: 2px solid rgba(255, 255, 255, 0.3);
-  font-size: clamp(15px, 2vh, 23px);
-  font-weight: 600;
-  padding-top: 5px;
-  padding-bottom: 5px;
-}
-
-.theme-t4blue .flight-row {
-  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
-  background: #102a66;
-  font-size: clamp(19px, 2.75vh, 33px);
-  font-weight: 600;
-}
-
-.theme-t4blue .flight-row:nth-child(even) {
-  background: #173780;
-}
-
-.theme-t4blue .col-city {
-  line-height: 1.04;
-  overflow: hidden;
-}
-
-.theme-t4blue .city-main {
-  display: block;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: clamp(22px, 2.6vw, 36px);
+  color: var(--gold);
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
-.theme-t4blue .city-subline {
-  display: block;
-  font-size: 0.62em;
-  color: #cbdcff;
-  font-weight: 400;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.theme-t4blue .col-term,
-.theme-t4blue .col-flight {
-  white-space: nowrap;
-}
-
-.theme-t4blue .col-obs {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.theme-t4blue .obs-boarding { color: #86efac !important; }
-.theme-t4blue .obs-estimated { color: #fde047 !important; }
-.theme-t4blue .obs-closed { color: #ffffff !important; }
-.theme-t4blue .obs-cancelled { color: #fca5a5 !important; }
-.theme-t4blue .obs-default { color: #e0ecff !important; }
-
-.theme-t4blue .board-footer {
-  background: #071638;
-  border-top: 1px solid rgba(255, 255, 255, 0.25);
-  color: #cbdcfb;
-  padding: 5px clamp(16px, 2vw, 30px);
-  font-size: clamp(13px, 1.6vh, 18px);
-  display: flex;
-  justify-content: space-between;
-}
-
-@media (max-width: 760px) {
+@media (max-width: 820px) {
   .form-row-two,
-  .theme-grid {
-    grid-template-columns: 1fr;
+  .lang-grid {
+    grid-template-columns: 1fr 1fr;
   }
   .setup-card {
     padding: 18px;

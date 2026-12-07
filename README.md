@@ -82,7 +82,10 @@ python example_usage.py --list-airports
 
 ## Pantalla web de aeropuerto (FIDS en vivo)
 
-Incluye un servidor web (`web_server.py`) y una interfaz de pantalla completa con menú inicial para elegir cualquier aeropuerto Aena, **Salidas** o **Llegadas**, formato visual (**Aena Clásico**, **Aena T4S Oscuro** o **Aena T4 Azul**) e intervalo de refresco automático (**15 s**, **20 s** o **30 s**):
+Incluye un servidor web (`web_server.py`) y una interfaz de pantalla completa fiel al formato oficial de Aena (fondo negro y dorado, logos de aerolínea, columna de código compartido y puerta sin color de fondo) con menú inicial para elegir cualquier aeropuerto Aena, **Salidas** o **Llegadas**, los **idiomas a rotar** (**Español**, **English**, **Català**, **Euskera**, **Galego**) e intervalo de refresco automático (**15 s**, **20 s** o **30 s**):
+
+- Muestra un máximo de **2 pantallas** (`1/2`, `2/2`).
+- Cada pantalla alterna automáticamente entre los idiomas seleccionados y, al completar el ciclo de idiomas, pasa a la siguiente pantalla.
 
 ```bash
 python web_server.py
@@ -109,7 +112,7 @@ El proyecto ya incluye `vercel.json`, el entrypoint ASGI en `api/index.py` y los
 Crea un repositorio vacío en GitHub y conecta tu repositorio local:
 
 ```bash
-git remote add origin https://github.com/<tu-usuario>/<tu-repo>.git
+git remote add origin https://github.com/Fernius07/PantallaVuelosESP.git
 git push -u origin main
 ```
 

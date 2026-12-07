@@ -96,6 +96,19 @@ def _parse_codeshares(
     return ()
 
 
+def _extract_fallback_iata(payload: Mapping[str, Any]) -> str | None:
+    """Return primary IATA airline code from iataCompania or codigosCompania."""
+    direct = clean_optional_str(payload.get("iataCompania"))
+    if direct:
+        return direct.upper()
+    raw_codes = clean_optional_str(payload.get("codigosCompania"))
+    if raw_codes:
+        first_token = next((tok.strip().upper() for tok in raw_codes.split(",") if tok.strip()), None)
+        if first_token and len(first_token) == 2:
+            return first_token
+    return None
+
+
 @dataclass(frozen=True)
 class Airport:
     """Represents an airport in the Aena network."""
@@ -192,8 +205,9 @@ class Flight:
             status_code=status_code,
             status_label=translate_status(status_code, locale=locale),
             airline_name=clean_optional_str(payload.get("nombreCompania")),
-            airline_iata=clean_optional_str(payload.get("iataCompania")),
-            airline_icao=clean_optional_str(payload.get("oaciCompania")),
+            airline_iata=_extract_fallback_iata(payload),
+            airline_icao=clean_optional_str(payload.get("oaciCompania"))
+            or clean_optional_str(payload.get("compania")),
             aircraft_type=clean_optional_str(payload.get("tipoAeronave")),
             terminal=clean_optional_str(payload.get("terminal")),
             gate_primary=clean_optional_str(payload.get("puertaPrimera")),

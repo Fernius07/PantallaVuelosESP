@@ -150,6 +150,66 @@ class TestWebServer(unittest.TestCase):
         self.assertEqual(items[0]["flight_number"], "200")
         self.assertTrue(items[0]["is_delayed"])
 
+    def test_prepare_fids_flights_preserves_operating_flight_before_codeshares(self) -> None:
+        ref = datetime(2026, 12, 7, 13, 0, tzinfo=MADRID_TZ)
+        # Operating flight IBE 0434 appears first in Aena's list, followed by alphabetically earlier AAL 8767 and fallback ASL 7481
+        operating = Flight.from_api(
+            {
+                "numVuelo": "0434",
+                "iataAena": "BIO",
+                "fecha": "07/12/2026",
+                "horaProgramada": "13:35:00",
+                "fechaEstimada": "07/12/2026",
+                "horaEstimada": "13:35:00",
+                "iataOtro": "MAD",
+                "puertaPrimera": "B14",
+                "tipoVuelo": "S",
+                "iataCompania": "IB",
+                "oaciCompania": "IBE",
+                "nombreCompania": "Iberia",
+            }
+        )
+        marketing_aal = Flight.from_api(
+            {
+                "numVuelo": "8767",
+                "iataAena": "BIO",
+                "fecha": "07/12/2026",
+                "horaProgramada": "13:35:00",
+                "fechaEstimada": "07/12/2026",
+                "horaEstimada": "13:35:00",
+                "iataOtro": "MAD",
+                "puertaPrimera": "B14",
+                "tipoVuelo": "S",
+                "iataCompania": "AA",
+                "oaciCompania": "AAL",
+                "nombreCompania": "American Airlines",
+            }
+        )
+        marketing_asl = Flight.from_api(
+            {
+                "numVuelo": "7481",
+                "iataAena": "BIO",
+                "fecha": "07/12/2026",
+                "horaProgramada": "13:35:00",
+                "fechaEstimada": "07/12/2026",
+                "horaEstimada": "13:35:00",
+                "iataOtro": "MAD",
+                "puertaPrimera": "B14",
+                "tipoVuelo": "S",
+                "compania": "ASL",
+                "codigosCompania": "JU,ASL,JU,ASL,ASL,ASL",
+                "iataCompania": "",
+                "oaciCompania": "",
+                "nombreCompania": "",
+            }
+        )
+
+        items = prepare_fids_flights([operating, marketing_aal, marketing_asl], now=ref, group_codeshares=True)
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["flight_code"], "IBE 0434")
+        self.assertEqual(items[0]["codeshares"], ["AAL 8767", "ASL 7481"])
+        self.assertNotIn("IBE 0434", items[0]["codeshares"])
+
 
 if __name__ == "__main__":
     unittest.main()

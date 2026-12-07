@@ -170,8 +170,8 @@ def prepare_fids_flights(
     cutoff = ref_now - timedelta(minutes=PAST_WINDOW_MINUTES)
     finished_cutoff = ref_now - timedelta(minutes=FINISHED_GRACE_MINUTES)
 
-    timed: list[tuple[datetime, Flight]] = []
-    for flight in flights:
+    timed: list[tuple[datetime, int, Flight]] = []
+    for idx, flight in enumerate(flights):
         if not (flight.airline_iata or flight.airline_icao or flight.airline_name):
             continue
         sched_dt = _parse_flight_datetime(flight.scheduled_date, flight.scheduled_time)
@@ -183,10 +183,10 @@ def prepare_fids_flights(
             continue
         if flight.status_code == "BOR" and effective_dt < finished_cutoff:
             continue
-        timed.append((sched_dt, flight))
+        timed.append((sched_dt, idx, flight))
 
-    timed.sort(key=lambda item: (item[0], _format_flight_code(item[1])))
-    ordered = [flight for _, flight in timed]
+    timed.sort(key=lambda item: (item[0], item[1]))
+    ordered = [flight for _, _, flight in timed]
 
     if not group_codeshares:
         return [serialize_flight(f) for f in ordered[:limit]]
@@ -205,14 +205,16 @@ def prepare_fids_flights(
 
     result: list[dict[str, Any]] = []
     for group in grouped.values():
-        primary = next((f for f in group if f.airline_name), group[0])
+        primary = group[0]
         primary_code = _format_flight_code(primary)
-        extra_codes = tuple(
-            _format_flight_code(f)
-            for f in group
-            if f is not primary and _format_flight_code(f) != primary_code
-        )
-        result.append(serialize_flight(primary, codeshares=extra_codes))
+        seen_codes: set[str] = {primary_code}
+        extra_codes: list[str] = []
+        for candidate in group[1:]:
+            code = _format_flight_code(candidate)
+            if code and code not in seen_codes:
+                seen_codes.add(code)
+                extra_codes.append(code)
+        result.append(serialize_flight(primary, codeshares=tuple(extra_codes)))
         if len(result) >= limit:
             break
     return result
@@ -330,7 +332,7 @@ def create_app(cache: AenaDataCache | None = None) -> Starlette:
     async def api_flights(request: Any) -> JSONResponse:
         raw_airport = request.query_params.get("airport", "MAD")
         raw_type = request.query_params.get("type", "S")
-        group_raw = request.query_params.get("group_codeshares", "false").strip().lower()
+        group_raw = request.query_params.get("group_codeshares", "true").strip().lower()
         group_codeshares = group_raw in ("1", "true", "yes", "si")
 
         try:
