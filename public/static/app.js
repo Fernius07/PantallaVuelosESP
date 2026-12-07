@@ -2,7 +2,9 @@
   "use strict";
 
   const STORAGE_KEY = "aena_fids_settings_v3";
-  const LANG_ROTATE_SECONDS = 10;
+  const DEFAULT_LANG_ROTATE_SECONDS = 10;
+  const MIN_LANG_ROTATE_SECONDS = 3;
+  const MAX_LANG_ROTATE_SECONDS = 120;
   const CODESHARE_ROTATE_MS = 3500;
   const DEFAULT_MAX_PAGES = 2;
 
@@ -303,6 +305,7 @@
     columnsL: [...DEFAULT_COLS_L],
     maxPagesS: DEFAULT_MAX_PAGES,
     maxPagesL: DEFAULT_MAX_PAGES,
+    langRotateSeconds: DEFAULT_LANG_ROTATE_SECONDS,
     refreshSeconds: 20,
     flightsByDir: { S: [], L: [] },
     slides: [{ dir: "S", page: 0, totalDirPages: 1 }],
@@ -333,6 +336,7 @@
     colsLCheckboxes: [...document.querySelectorAll('input[name="cols-L"]')],
     colsSGroup: document.getElementById("cols-salidas-group"),
     colsLGroup: document.getElementById("cols-llegadas-group"),
+    langRotateInput: document.getElementById("lang-rotate-seconds"),
     langHint: document.getElementById("lang-hint"),
     btnLaunch: document.getElementById("btn-launch"),
     btnLaunchFs: document.getElementById("btn-launch-fullscreen"),
@@ -349,6 +353,14 @@
     boardColumns: document.getElementById("board-columns"),
     boardRows: document.getElementById("board-rows"),
   };
+
+  function clampLangRotateSeconds(raw) {
+    const parsed = Math.round(Number(raw));
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+      return DEFAULT_LANG_ROTATE_SECONDS;
+    }
+    return Math.min(MAX_LANG_ROTATE_SECONDS, Math.max(MIN_LANG_ROTATE_SECONDS, parsed));
+  }
 
   function escapeHtml(text) {
     return String(text ?? "")
@@ -385,6 +397,9 @@
       if ([1, 2, 3, 4, 5].includes(Number(saved.maxPagesL))) {
         state.maxPagesL = Number(saved.maxPagesL);
       }
+      if (saved.langRotateSeconds !== undefined) {
+        state.langRotateSeconds = clampLangRotateSeconds(saved.langRotateSeconds);
+      }
       if ([15, 20, 30].includes(Number(saved.refreshSeconds))) {
         state.refreshSeconds = Number(saved.refreshSeconds);
       }
@@ -406,6 +421,7 @@
         columnsL: state.columnsL,
         maxPagesS: state.maxPagesS,
         maxPagesL: state.maxPagesL,
+        langRotateSeconds: state.langRotateSeconds,
         refreshSeconds: state.refreshSeconds,
       })
     );
@@ -434,6 +450,7 @@
     if (maxSRadio) maxSRadio.checked = true;
     const maxLRadio = document.querySelector(`input[name="max-pages-L"][value="${state.maxPagesL}"]`);
     if (maxLRadio) maxLRadio.checked = true;
+    if (dom.langRotateInput) dom.langRotateInput.value = String(state.langRotateSeconds);
 
     updateColumnPanelsVisibility();
     updateLangHint();
@@ -459,7 +476,8 @@
       }
     }
     const orderedCodes = state.languages.map((code) => I18N[code].code);
-    dom.langHint.textContent = `Orden de rotación por pantalla: ${orderedCodes.join(" → ")} (${LANG_ROTATE_SECONDS}s por idioma)`;
+    const secs = clampLangRotateSeconds(dom.langRotateInput ? dom.langRotateInput.value : state.langRotateSeconds);
+    dom.langHint.textContent = `Orden de rotación por pantalla: ${orderedCodes.join(" → ")} (${secs}s por idioma)`;
   }
 
   function readFormIntoState() {
@@ -484,6 +502,8 @@
     state.columnsL = colsL.length > 0 ? colsL : [...DEFAULT_COLS_L];
     state.maxPagesS = maxSEl ? Number(maxSEl.value) : DEFAULT_MAX_PAGES;
     state.maxPagesL = maxLEl ? Number(maxLEl.value) : DEFAULT_MAX_PAGES;
+    state.langRotateSeconds = clampLangRotateSeconds(dom.langRotateInput ? dom.langRotateInput.value : state.langRotateSeconds);
+    if (dom.langRotateInput) dom.langRotateInput.value = String(state.langRotateSeconds);
     saveSettings();
   }
 
@@ -796,7 +816,7 @@
       if (!state.paused) {
         advanceLanguageOrSlide();
       }
-    }, LANG_ROTATE_SECONDS * 1000);
+    }, state.langRotateSeconds * 1000);
 
     state.codeshareTimer = setInterval(() => {
       if (!state.paused) {
@@ -925,6 +945,17 @@
   dom.airportSearch.addEventListener("input", () => {
     renderAirportOptions(dom.airportSearch.value);
   });
+
+  if (dom.langRotateInput) {
+    dom.langRotateInput.addEventListener("input", () => {
+      updateLangHint();
+    });
+    dom.langRotateInput.addEventListener("change", () => {
+      state.langRotateSeconds = clampLangRotateSeconds(dom.langRotateInput.value);
+      dom.langRotateInput.value = String(state.langRotateSeconds);
+      updateLangHint();
+    });
+  }
 
   dom.airportSelect.addEventListener("change", () => {
     state.selectedAirport = dom.airportSelect.value;

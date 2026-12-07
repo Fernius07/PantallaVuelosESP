@@ -91,7 +91,14 @@
 
         <!-- 5. Idiomas -->
         <section class="form-group">
-          <span class="group-label">5. Idiomas de la pantalla (alternan cada 10s en cada pantalla)</span>
+          <div class="group-header-row">
+            <span class="group-label">5. Idiomas de la pantalla (orden de clic)</span>
+            <label class="inline-seconds-picker" for="lang-rotate-seconds">
+              <span>Segundos por idioma:</span>
+              <input id="lang-rotate-seconds" type="number" min="3" max="120" step="1" value="10">
+              <span>s</span>
+            </label>
+          </div>
           <div class="lang-grid" role="group" aria-label="Idiomas de la pantalla">
             <label class="chip-toggle">
               <input type="checkbox" name="languages" value="es" checked>
