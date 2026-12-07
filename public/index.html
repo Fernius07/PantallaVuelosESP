@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aena Infovuelos — Pantalla de Aeropuerto</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700&family=Roboto+Condensed:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body class="mode-setup">
+  <!-- MENÚ INICIAL DE CONFIGURACIÓN -->
+  <main id="setup-screen" class="setup-screen">
+    <div class="setup-card">
+      <header class="setup-header">
+        <div class="aena-brand">
+          <svg class="aena-mark" viewBox="0 0 48 36" aria-hidden="true">
+            <polygon points="4,32 28,4 44,4 20,32" fill="#9ee82d"/>
+            <polygon points="24,32 36,16 44,32" fill="#5da616"/>
+          </svg>
+          <div>
+            <span class="aena-wordmark">aena</span>
+            <p class="setup-subtitle">Simulador de Pantalla Oficial de Vuelos (FIDS)</p>
+          </div>
+        </div>
+        <span class="live-pill">Datos en vivo Aena</span>
+      </header>
+
+      <form id="setup-form" class="setup-form">
+        <!-- Aeropuerto -->
+        <section class="form-group">
+          <label for="airport-search">1. Selecciona el aeropuerto de la red Aena</label>
+          <div class="airport-picker">
+            <input
+              id="airport-search"
+              type="text"
+              placeholder="Buscar por código IATA, ciudad o nombre (ej. MAD, Barcelona, Bilbao...)"
+              autocomplete="off"
+            >
+            <select id="airport-select" size="6" aria-label="Lista de aeropuertos Aena"></select>
+          </div>
+          <p id="selected-airport-badge" class="selected-badge"></p>
+        </section>
+
+        <!-- Salidas / Llegadas -->
+        <div class="form-row-two">
+          <section class="form-group">
+            <span class="group-label">2. Tipo de pantalla</span>
+            <div class="segmented" role="radiogroup" aria-label="Tipo de pantalla">
+              <label class="seg-option">
+                <input type="radio" name="direction" value="S" checked>
+                <span>✈ Salidas (Departures)</span>
+              </label>
+              <label class="seg-option">
+                <input type="radio" name="direction" value="L">
+                <span>🛬 Llegadas (Arrivals)</span>
+              </label>
+            </div>
+          </section>
+
+          <!-- Intervalo de refresco -->
+          <section class="form-group">
+            <span class="group-label">3. Actualización automática</span>
+            <div class="segmented" role="radiogroup" aria-label="Intervalo de actualización">
+              <label class="seg-option">
+                <input type="radio" name="refresh" value="15">
+                <span>15 s</span>
+              </label>
+              <label class="seg-option">
+                <input type="radio" name="refresh" value="20" checked>
+                <span>20 s</span>
+              </label>
+              <label class="seg-option">
+                <input type="radio" name="refresh" value="30">
+                <span>30 s</span>
+              </label>
+            </div>
+          </section>
+        </div>
+
+        <!-- Estilo visual de pantalla -->
+        <section class="form-group">
+          <span class="group-label">4. Formato y estética de monitor Aena</span>
+          <div class="theme-grid" role="radiogroup" aria-label="Formato de pantalla">
+            <label class="theme-card">
+              <input type="radio" name="theme" value="classic" checked>
+              <div class="theme-preview preview-classic">
+                <div class="pv-top">SALIDAS</div>
+                <div class="pv-bar">HORA · VUELO · DESTINO · PTA</div>
+                <div class="pv-row"><span>16:20</span><span class="pv-y">BARCELONA</span><span class="pv-g">EMBARQUE</span></div>
+              </div>
+              <div class="theme-meta">
+                <strong>Aena Clásico (Verde Lima)</strong>
+                <span>Con logos de aerolínea y estado en color</span>
+              </div>
+            </label>
+
+            <label class="theme-card">
+              <input type="radio" name="theme" value="t4s">
+              <div class="theme-preview preview-t4s">
+                <div class="pv-top">Salidas <small>Departures</small></div>
+                <div class="pv-bar">Hora · Destino · Vuelo · Pta.</div>
+                <div class="pv-row"><span>12:05 BOGOTA</span><span class="pv-pill">S1</span><span>Cerrado</span></div>
+              </div>
+              <div class="theme-meta">
+                <strong>Aena T4S (Oscuro)</strong>
+                <span>Pastillas verdes de puerta y códigos compartidos</span>
+              </div>
+            </label>
+
+            <label class="theme-card">
+              <input type="radio" name="theme" value="t4blue">
+              <div class="theme-preview preview-t4blue">
+                <div class="pv-top">Salidas <small>Departures</small></div>
+                <div class="pv-bar">Hora · Destino · Vuelo · Term</div>
+                <div class="pv-row"><span>19:40 MALAGA</span><span>IBE 8960</span><span>T4</span></div>
+              </div>
+              <div class="theme-meta">
+                <strong>Aena T4 (Azul)</strong>
+                <span>Panel azul corporativo de alto contraste</span>
+              </div>
+            </label>
+          </div>
+        </section>
+
+        <!-- Opciones adicionales -->
+        <div class="form-options">
+          <label class="checkbox-label">
+            <input type="checkbox" id="group-codeshares">
+            <span>Agrupar vuelos en código compartido (mostrar sublínea <em>Compartido:</em>)</span>
+          </label>
+        </div>
+
+        <div class="setup-actions">
+          <button type="button" id="btn-launch" class="btn-secondary">Abrir pantalla</button>
+          <button type="button" id="btn-launch-fullscreen" class="btn-primary">Abrir en pantalla completa (F11)</button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <!-- PANTALLA DE AEROPUERTO (FIDS) -->
+  <section id="board-screen" class="board-screen theme-classic hidden" aria-live="polite">
+    <!-- Controles flotantes (se ocultan solos cuando no se mueve el ratón) -->
+    <div id="floating-controls" class="floating-controls">
+      <button type="button" id="btn-back-menu" title="Volver al menú (M)">⚙ Menú</button>
+      <button type="button" id="btn-prev-page" title="Página anterior (←)">◀</button>
+      <span id="ctrl-page-info" class="ctrl-badge">1/1</span>
+      <button type="button" id="btn-next-page" title="Página siguiente (→)">▶</button>
+      <button type="button" id="btn-toggle-pause" title="Pausar rotación (Espacio)">⏸</button>
+      <button type="button" id="btn-refresh-now" title="Actualizar ahora">↻</button>
+      <span id="ctrl-countdown" class="ctrl-badge">20s</span>
+      <button type="button" id="btn-fullscreen" title="Pantalla completa (F)">⛶</button>
+    </div>
+
+    <!-- Cabecera superior del monitor -->
+    <header id="board-header" class="board-header"></header>
+
+    <!-- Barra de columnas -->
+    <div id="board-columns" class="board-columns"></div>
+
+    <!-- Filas de vuelos -->
+    <div id="board-rows" class="board-rows"></div>
+
+    <!-- Pie de monitor (avisos / paginación / última actualización) -->
+    <footer id="board-footer" class="board-footer"></footer>
+  </section>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

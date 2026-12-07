@@ -1,0 +1,411 @@
+"""Starlette web server for the real-time Aena FIDS departures & arrivals board."""
+
+from __future__ import annotations
+
+import argparse
+from collections import OrderedDict
+from datetime import datetime, timedelta, timezone, tzinfo
+from pathlib import Path
+import re
+import threading
+import time
+from typing import Any
+from urllib.parse import parse_qs, urlparse
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+import requests
+from starlette.applications import Starlette
+from starlette.responses import FileResponse, JSONResponse, Response
+from starlette.routing import Mount, Route
+from starlette.staticfiles import StaticFiles
+import uvicorn
+
+from api_client import (
+    AenaAPIError,
+    AenaFlightsClient,
+    AenaValidationError,
+    BASE_URL,
+    DEFAULT_USER_AGENT,
+    normalize_airport_code,
+    normalize_direction,
+)
+from models import Airport, Flight, FlightTypeCode
+
+PROJECT_DIR = Path(__file__).resolve().parent
+PUBLIC_DIR = PROJECT_DIR / "public"
+STATIC_DIR = PUBLIC_DIR / "static"
+
+AIRPORTS_CACHE_TTL_SECONDS = 3600.0
+FLIGHTS_CACHE_TTL_SECONDS = 10.0
+LOGO_CACHE_MAX_ITEMS = 256
+MAX_UPCOMING_FLIGHTS = 120
+PAST_WINDOW_MINUTES = 30
+FINISHED_GRACE_MINUTES = 10
+
+
+def _resolve_madrid_tz() -> tzinfo:
+    """Resolve Europe/Madrid timezone, falling back to local OS tz if tzdata is absent."""
+    try:
+        return ZoneInfo("Europe/Madrid")
+    except ZoneInfoNotFoundError:
+        return datetime.now().astimezone().tzinfo or timezone(timedelta(hours=1))
+
+
+MADRID_TZ: tzinfo = _resolve_madrid_tz()
+
+_BLOB_ID_RE = re.compile(r"^[0-9]{1,20}$")
+
+
+def _parse_flight_datetime(date_str: str | None, time_str: str | None) -> datetime | None:
+    """Parse Aena DD/MM/YYYY + HH:MM[:SS] strings into a timezone-aware Madrid datetime."""
+    if not date_str or not time_str:
+        return None
+    for fmt in ("%d/%m/%Y %H:%M:%S", "%d/%m/%Y %H:%M"):
+        try:
+            naive = datetime.strptime(f"{date_str.strip()} {time_str.strip()}", fmt)
+            return naive.replace(tzinfo=MADRID_TZ)
+        except ValueError:
+            continue
+    return None
+
+
+def _short_time(time_str: str | None) -> str | None:
+    """Format 'HH:MM:SS' as 'HH:MM'."""
+    if not time_str:
+        return None
+    parts = time_str.strip().split(":")
+    if len(parts) >= 2:
+        return f"{parts[0].zfill(2)}:{parts[1].zfill(2)}"
+    return time_str.strip()
+
+
+def _extract_logo_blob_id(flight: Flight) -> str | None:
+    """Extract numeric MungoBlobs ID from Aena's airline logo URL if present."""
+    for key in (
+        "urlLogoCompaniaDesktopMin1600",
+        "urlLogoCompaniaDesktopMax1600",
+        "urlLogoCompaniaTablet",
+        "urlLogoCompaniaMobile",
+    ):
+        raw_url = flight.raw.get(key)
+        if not raw_url or str(raw_url).strip().lower() == "null":
+            continue
+        query = parse_qs(urlparse(str(raw_url)).query)
+        blob_vals = query.get("blobwhere")
+        if blob_vals and _BLOB_ID_RE.match(blob_vals[0]):
+            return blob_vals[0]
+    return None
+
+
+def _format_flight_code(flight: Flight) -> str:
+    """Format display flight code like 'IBE 5432' or 'VLG 2116'."""
+    prefix = (flight.airline_icao or flight.airline_iata or "").strip().upper()
+    num = flight.flight_number.strip().upper()
+    return f"{prefix} {num}".strip() if prefix else num
+
+
+def _format_checkin_desks(flight: Flight) -> str | None:
+    """Format check-in desk range (e.g. '812 a 819' or '01')."""
+    start = flight.checkin_desk_from
+    end = flight.checkin_desk_to
+    if start and end and start != end:
+        return f"{start} a {end}"
+    return start or end
+
+
+def _compute_is_delayed(flight: Flight) -> bool:
+    """Return True if estimated time is strictly later than scheduled time or status is RET."""
+    if flight.status_code == "RET":
+        return True
+    sched_dt = _parse_flight_datetime(flight.scheduled_date, flight.scheduled_time)
+    est_dt = _parse_flight_datetime(flight.estimated_date or flight.scheduled_date, flight.estimated_time)
+    if sched_dt and est_dt:
+        return est_dt > sched_dt
+    return False
+
+
+def serialize_flight(flight: Flight, *, codeshares: tuple[str, ...] = ()) -> dict[str, Any]:
+    """Convert a Flight domain object into a FIDS JSON dictionary."""
+    blob_id = _extract_logo_blob_id(flight)
+    sched_short = _short_time(flight.scheduled_time)
+    est_short = _short_time(flight.estimated_time)
+    return {
+        "flight_code": _format_flight_code(flight),
+        "flight_number": flight.flight_number,
+        "airline_name": flight.airline_name,
+        "airline_iata": flight.airline_iata,
+        "airline_icao": flight.airline_icao,
+        "logo_url": f"/api/logo?id={blob_id}" if blob_id else None,
+        "airport_iata": flight.airport_iata,
+        "remote_iata": flight.remote_airport_iata,
+        "remote_city": flight.remote_city,
+        "flight_type": flight.flight_type,
+        "scheduled_date": flight.scheduled_date,
+        "scheduled_time": sched_short,
+        "estimated_date": flight.estimated_date,
+        "estimated_time": est_short,
+        "is_delayed": _compute_is_delayed(flight),
+        "terminal": flight.terminal,
+        "gate": flight.gate_primary,
+        "gate_secondary": flight.gate_secondary,
+        "checkin_desks": _format_checkin_desks(flight),
+        "baggage_belt": flight.baggage_belt_primary,
+        "baggage_belt_secondary": flight.baggage_belt_secondary,
+        "baggage_hall": flight.baggage_hall_primary,
+        "status_code": flight.status_code,
+        "status_label": flight.status_label,
+        "codeshares": list(codeshares),
+    }
+
+
+def prepare_fids_flights(
+    flights: list[Flight],
+    *,
+    now: datetime | None = None,
+    group_codeshares: bool = False,
+    limit: int = MAX_UPCOMING_FLIGHTS,
+) -> list[dict[str, Any]]:
+    """Filter to relevant upcoming/recent flights, sort chronologically, and optionally group codeshares."""
+    ref_now = now or datetime.now(MADRID_TZ)
+    cutoff = ref_now - timedelta(minutes=PAST_WINDOW_MINUTES)
+    finished_cutoff = ref_now - timedelta(minutes=FINISHED_GRACE_MINUTES)
+
+    timed: list[tuple[datetime, Flight]] = []
+    for flight in flights:
+        if not (flight.airline_iata or flight.airline_icao or flight.airline_name):
+            continue
+        sched_dt = _parse_flight_datetime(flight.scheduled_date, flight.scheduled_time)
+        if sched_dt is None:
+            continue
+        est_dt = _parse_flight_datetime(flight.estimated_date or flight.scheduled_date, flight.estimated_time)
+        effective_dt = max(sched_dt, est_dt) if est_dt else sched_dt
+        if effective_dt < cutoff:
+            continue
+        if flight.status_code == "BOR" and effective_dt < finished_cutoff:
+            continue
+        timed.append((sched_dt, flight))
+
+    timed.sort(key=lambda item: (item[0], _format_flight_code(item[1])))
+    ordered = [flight for _, flight in timed]
+
+    if not group_codeshares:
+        return [serialize_flight(f) for f in ordered[:limit]]
+
+    grouped: OrderedDict[tuple[Any, ...], list[Flight]] = OrderedDict()
+    for flight in ordered:
+        key = (
+            flight.scheduled_date,
+            _short_time(flight.scheduled_time),
+            flight.remote_airport_iata,
+            flight.terminal,
+            flight.gate_primary,
+            flight.baggage_belt_primary,
+        )
+        grouped.setdefault(key, []).append(flight)
+
+    result: list[dict[str, Any]] = []
+    for group in grouped.values():
+        primary = next((f for f in group if f.airline_name), group[0])
+        primary_code = _format_flight_code(primary)
+        extra_codes = tuple(
+            _format_flight_code(f)
+            for f in group
+            if f is not primary and _format_flight_code(f) != primary_code
+        )
+        result.append(serialize_flight(primary, codeshares=extra_codes))
+        if len(result) >= limit:
+            break
+    return result
+
+
+class AenaDataCache:
+    """Thread-safe TTL cache wrapping AenaFlightsClient and airline logo fetches."""
+
+    def __init__(self, client: AenaFlightsClient | None = None) -> None:
+        self._client = client or AenaFlightsClient()
+        self._lock = threading.Lock()
+        self._airports_cache: tuple[float, list[Airport]] | None = None
+        self._flights_cache: dict[tuple[str, FlightTypeCode], tuple[float, list[Flight]]] = {}
+        self._logo_cache: OrderedDict[str, tuple[bytes, str]] = OrderedDict()
+
+    def get_airports(self) -> list[Airport]:
+        """Return cached Aena airport list sorted by city/name."""
+        now_mono = time.monotonic()
+        with self._lock:
+            if self._airports_cache and (now_mono - self._airports_cache[0]) < AIRPORTS_CACHE_TTL_SECONDS:
+                return self._airports_cache[1]
+
+        airports = sorted(
+            self._client.get_airports(locale="es_ES"),
+            key=lambda a: (a.name.lower(), a.iata),
+        )
+        with self._lock:
+            self._airports_cache = (time.monotonic(), airports)
+        return airports
+
+    def get_flights(self, airport_code: str, direction: FlightTypeCode) -> list[Flight]:
+        """Return cached flights for an airport and direction with short TTL."""
+        key = (airport_code, direction)
+        now_mono = time.monotonic()
+        with self._lock:
+            entry = self._flights_cache.get(key)
+            if entry and (now_mono - entry[0]) < FLIGHTS_CACHE_TTL_SECONDS:
+                return entry[1]
+
+        flights = self._client.get_flights(airport_code, direction, two_days_only=True, locale="es_ES")
+        with self._lock:
+            self._flights_cache[key] = (time.monotonic(), flights)
+        return flights
+
+    def get_logo(self, blob_id: str) -> tuple[bytes, str] | None:
+        """Fetch and cache an airline logo binary by numeric MungoBlobs ID."""
+        if not _BLOB_ID_RE.match(blob_id):
+            raise AenaValidationError("Invalid logo id.")
+
+        with self._lock:
+            cached = self._logo_cache.get(blob_id)
+            if cached is not None:
+                self._logo_cache.move_to_end(blob_id)
+                return cached
+
+        url = f"{BASE_URL}/sites/Satellite"
+        params = {
+            "blobcol": "urldata",
+            "blobkey": "id",
+            "blobtable": "MungoBlobs",
+            "blobwhere": blob_id,
+            "ssbinary": "true",
+        }
+        try:
+            resp = requests.get(
+                url,
+                params=params,
+                headers={"User-Agent": DEFAULT_USER_AGENT},
+                timeout=15.0,
+            )
+            if resp.status_code != 200 or not resp.content:
+                return None
+            content_type = resp.headers.get("content-type", "image/png").split(";")[0].strip()
+            item = (resp.content, content_type)
+        except requests.RequestException:
+            return None
+
+        with self._lock:
+            self._logo_cache[blob_id] = item
+            if len(self._logo_cache) > LOGO_CACHE_MAX_ITEMS:
+                self._logo_cache.popitem(last=False)
+        return item
+
+
+def create_app(cache: AenaDataCache | None = None) -> Starlette:
+    """Create the Starlette ASGI application."""
+    data_cache = cache or AenaDataCache()
+
+    async def index(_request: Any) -> Response:
+        index_file = PUBLIC_DIR / "index.html"
+        if not index_file.exists():
+            return Response(status_code=404)
+        return FileResponse(index_file)
+
+    async def api_airports(_request: Any) -> JSONResponse:
+        try:
+            airports = data_cache.get_airports()
+        except AenaAPIError as exc:
+            return JSONResponse({"error": str(exc)}, status_code=502)
+
+        payload = [
+            {
+                "iata": a.iata,
+                "icao": a.icao,
+                "name": a.name,
+                "city": a.city,
+            }
+            for a in airports
+        ]
+        return JSONResponse(
+            {"airports": payload},
+            headers={"Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400"},
+        )
+
+    async def api_flights(request: Any) -> JSONResponse:
+        raw_airport = request.query_params.get("airport", "MAD")
+        raw_type = request.query_params.get("type", "S")
+        group_raw = request.query_params.get("group_codeshares", "false").strip().lower()
+        group_codeshares = group_raw in ("1", "true", "yes", "si")
+
+        try:
+            airport_code = normalize_airport_code(raw_airport)
+            flight_type = normalize_direction(raw_type)
+        except AenaValidationError as exc:
+            return JSONResponse({"error": str(exc)}, status_code=400)
+
+        try:
+            airports = data_cache.get_airports()
+            flights = data_cache.get_flights(airport_code, flight_type)
+        except AenaAPIError as exc:
+            return JSONResponse({"error": str(exc)}, status_code=502)
+
+        airport_obj = next((a for a in airports if a.iata == airport_code), None)
+        airport_info = {
+            "iata": airport_code,
+            "name": airport_obj.name if airport_obj else airport_code,
+            "city": airport_obj.city if airport_obj else airport_code,
+        }
+
+        now_madrid = datetime.now(MADRID_TZ)
+        formatted = prepare_fids_flights(
+            flights,
+            now=now_madrid,
+            group_codeshares=group_codeshares,
+        )
+        return JSONResponse(
+            {
+                "airport": airport_info,
+                "type": flight_type,
+                "updated_at": now_madrid.isoformat(),
+                "total": len(formatted),
+                "flights": formatted,
+            },
+            headers={"Cache-Control": "public, s-maxage=10, stale-while-revalidate=20"},
+        )
+
+    async def api_logo(request: Any) -> Response:
+        blob_id = request.query_params.get("id", "").strip()
+        if not _BLOB_ID_RE.match(blob_id):
+            return JSONResponse({"error": "Invalid logo id."}, status_code=400)
+
+        result = data_cache.get_logo(blob_id)
+        if result is None:
+            return Response(status_code=404)
+
+        content, content_type = result
+        return Response(
+            content=content,
+            media_type=content_type,
+            headers={"Cache-Control": "public, max-age=86400, s-maxage=86400"},
+        )
+
+    routes: list[Any] = [
+        Route("/", index),
+        Route("/api/airports", api_airports),
+        Route("/api/flights", api_flights),
+        Route("/api/logo", api_logo),
+    ]
+    if STATIC_DIR.exists():
+        routes.append(Mount("/static", app=StaticFiles(directory=str(STATIC_DIR)), name="static"))
+    return Starlette(routes=routes)
+
+
+app = create_app()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Aena FIDS Web Server")
+    parser.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1)")
+    parser.add_argument("--port", type=int, default=8765, help="Bind port (default: 8765)")
+    args = parser.parse_args()
+    uvicorn.run(app, host=args.host, port=args.port, log_level="info")
+
+
+if __name__ == "__main__":
+    main()

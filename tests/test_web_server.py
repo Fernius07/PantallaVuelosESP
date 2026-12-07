@@ -1,0 +1,155 @@
+"""Unit tests for the Starlette FIDS web server."""
+
+from __future__ import annotations
+
+from datetime import datetime
+import unittest
+
+from starlette.testclient import TestClient
+
+from models import Airport, Flight
+from web_server import MADRID_TZ, create_app, prepare_fids_flights
+
+
+class _FakeCache:
+    def get_airports(self) -> list[Airport]:
+        return [
+            Airport(name="Adolfo Suárez Madrid-Barajas", iata="MAD", icao="LEMD", city="Madrid", has_cartography=True),
+            Airport(name="Bilbao", iata="BIO", icao="LEBB", city="Bilbao", has_cartography=True),
+        ]
+
+    def get_flights(self, airport_code: str, direction: str) -> list[Flight]:
+        now_str = datetime.now(MADRID_TZ).strftime("%d/%m/%Y")
+        return [
+            Flight.from_api(
+                {
+                    "numVuelo": "5432",
+                    "iataAena": airport_code,
+                    "fecha": now_str,
+                    "horaProgramada": "23:50:00",
+                    "fechaEstimada": now_str,
+                    "horaEstimada": "23:50:00",
+                    "iataOtro": "BCN",
+                    "ciudadIataOtro": "BARCELONA",
+                    "estado": "EMB",
+                    "tipoVuelo": direction,
+                    "terminal": "T4",
+                    "puertaPrimera": "D44",
+                    "cintaPrimera": "10",
+                    "iataCompania": "IB",
+                    "oaciCompania": "IBE",
+                    "nombreCompania": "Iberia",
+                    "urlLogoCompaniaDesktopMin1600": "/sites/Satellite?blobcol=urldata&blobkey=id&blobtable=MungoBlobs&blobwhere=123456&ssbinary=true",
+                }
+            ),
+            Flight.from_api(
+                {
+                    "numVuelo": "2116",
+                    "iataAena": airport_code,
+                    "fecha": now_str,
+                    "horaProgramada": "23:50:00",
+                    "fechaEstimada": now_str,
+                    "horaEstimada": "23:55:00",
+                    "iataOtro": "BCN",
+                    "ciudadIataOtro": "BARCELONA",
+                    "estado": "SCH",
+                    "tipoVuelo": direction,
+                    "terminal": "T4",
+                    "puertaPrimera": "D44",
+                    "cintaPrimera": "10",
+                    "iataCompania": "VY",
+                    "oaciCompania": "VLG",
+                    "nombreCompania": "Vueling",
+                }
+            ),
+        ]
+
+    def get_logo(self, blob_id: str) -> tuple[bytes, str] | None:
+        if blob_id == "123456":
+            return (b"\x89PNG\r\n\x1a\n", "image/png")
+        return None
+
+
+class TestWebServer(unittest.TestCase):
+    def setUp(self) -> None:
+        self.client = TestClient(create_app(_FakeCache()))
+
+    def test_index_serves_html(self) -> None:
+        resp = self.client.get("/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("Aena Infovuelos", resp.text)
+
+    def test_api_airports_returns_list(self) -> None:
+        resp = self.client.get("/api/airports")
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("s-maxage=3600", resp.headers.get("cache-control", ""))
+        data = resp.json()
+        self.assertEqual([a["iata"] for a in data["airports"]], ["MAD", "BIO"])
+
+    def test_vercel_entrypoint_exports_app(self) -> None:
+        from api.index import app as vercel_app
+
+        self.assertIsNotNone(vercel_app)
+
+    def test_api_flights_validates_inputs(self) -> None:
+        resp = self.client.get("/api/flights?airport=INVALID&type=S")
+        self.assertEqual(resp.status_code, 400)
+
+        resp2 = self.client.get("/api/flights?airport=MAD&type=X")
+        self.assertEqual(resp2.status_code, 400)
+
+    def test_api_flights_formats_and_groups_codeshares(self) -> None:
+        resp = self.client.get("/api/flights?airport=MAD&type=S&group_codeshares=true")
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertEqual(data["airport"]["iata"], "MAD")
+        self.assertEqual(data["total"], 1)
+        flight = data["flights"][0]
+        self.assertEqual(flight["flight_code"], "IBE 5432")
+        self.assertEqual(flight["logo_url"], "/api/logo?id=123456")
+        self.assertEqual(flight["codeshares"], ["VLG 2116"])
+
+    def test_api_logo_rejects_non_numeric_ids(self) -> None:
+        for bad in ("abc", "../etc/passwd", "123;drop", ""):
+            resp = self.client.get(f"/api/logo?id={bad}")
+            self.assertEqual(resp.status_code, 400)
+
+    def test_api_logo_returns_image_for_valid_id(self) -> None:
+        resp = self.client.get("/api/logo?id=123456")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.headers["content-type"], "image/png")
+
+    def test_prepare_fids_flights_filters_old_flights(self) -> None:
+        ref = datetime(2026, 12, 7, 13, 0, tzinfo=MADRID_TZ)
+        old_flight = Flight.from_api(
+            {
+                "numVuelo": "100",
+                "iataAena": "MAD",
+                "iataCompania": "IB",
+                "fecha": "07/12/2026",
+                "horaProgramada": "09:00:00",
+                "fechaEstimada": "07/12/2026",
+                "horaEstimada": "09:00:00",
+                "tipoVuelo": "S",
+            }
+        )
+        upcoming = Flight.from_api(
+            {
+                "numVuelo": "200",
+                "iataAena": "MAD",
+                "iataCompania": "IB",
+                "fecha": "07/12/2026",
+                "horaProgramada": "13:30:00",
+                "fechaEstimada": "07/12/2026",
+                "horaEstimada": "13:45:00",
+                "tipoVuelo": "S",
+            }
+        )
+        items = prepare_fids_flights([old_flight, upcoming], now=ref)
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["flight_number"], "200")
+        self.assertTrue(items[0]["is_delayed"])
+
+
+if __name__ == "__main__":
+    unittest.main()
